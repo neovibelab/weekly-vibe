@@ -118,6 +118,20 @@ QUERIES = [
     ("기존",       "신흥·멕시코",     "industria musical",               "es-419", "MX", "MX:es-419"),  # 49
     ("기존",       "신흥·인도",       "music label India",               "en-IN", "IN", "IN:en"),       # 37
     ("기존",       "신흥·브라질",     "indústria musical",               "pt-BR", "BR", "BR:pt-419"),   # 34
+    # 신흥시장 둘째 묶음 (2026-12-01 · 레이더 웹서비스 0단계). 지역 12종 중 동남아·유럽·
+    # 오세아니아를 겨냥한 질의가 0개라 그 지역 흐름이 서지 않았다(동남아 8행·유럽 8행·흐름 0).
+    # 후보 18을 2개월 수확과 상위 제목 3으로 재고 열을 넣었다. 뺀 것과 이유는 정본 md의
+    # 「2026-12-01 추가」. 괄호는 2026-12-01 실측 2개월 건수(100은 피드 상한).
+    ("기존",       "신흥·베트남",     "V-pop",                           "vi",    "VN", "VN:vi"),        # 48
+    ("기존",       "신흥·필리핀",     "P-pop",                           "en-PH", "PH", "PH:en"),        # 37
+    ("기존",       "신흥·태국",       "T-POP",                           "th",    "TH", "TH:th"),        # 6
+    ("기존",       "신흥·인도네시아", "industri musik",                  "id",    "ID", "ID:id"),        # 64
+    ("기존",       "신흥·독일",       "Musikindustrie",                  "de",    "DE", "DE:de"),        # 19
+    ("기존",       "신흥·프랑스",     "industrie musicale",              "fr",    "FR", "FR:fr"),        # 45
+    ("기존",       "신흥·스페인",     "sector musical",                  "es",    "ES", "ES:es"),        # 33
+    ("기존",       "신흥·영국",       "UK music industry",               "en-GB", "GB", "GB:en"),        # 13
+    ("기존",       "신흥·남아공",     "amapiano",                        "en-ZA", "ZA", "ZA:en"),        # 37
+    ("기존",       "신흥·사우디",     "موسم الرياض",                     "ar",    "SA", "SA:ar"),        # 53
     # --- 행위자 축 (2026-10-08). 목록 **끝**에 둔다 - 앞 질의가 URL을 선점하므로
     # 이 줄들의 「신규」가 곧 「행위자 축이 더해 주는 양」이고 query_yield에서도
     # 한계 기여로 읽힌다. 순서를 바꾸면 그 측정이 깨진다.
@@ -147,6 +161,9 @@ QUERIES = [
 REGION_BY_GL = {
     "US": "north-america", "KR": "korea", "JP": "japan", "CN": "china",
     "AE": "mena", "NG": "africa-ssa", "MX": "latin", "IN": "india-sa", "BR": "latin",
+    "VN": "southeast-asia", "PH": "southeast-asia", "TH": "southeast-asia", "ID": "southeast-asia",
+    "DE": "europe", "FR": "europe", "ES": "europe", "GB": "europe",
+    "ZA": "africa-ssa", "SA": "mena",
 }
 
 # 지역 12종 (2026-09-10 개편). 구 global-en이 살아있는 풀의 80%를 삼키는 잔여 범주였다.
