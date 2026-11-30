@@ -144,6 +144,15 @@ QUERIES = [
     ("교차정체성", "세대·인니Z",     "Gen Z musik",                     "id",    "ID", "ID:id"),        # 48
     ("교차정체성", "세대·태국Z",     "Gen Z เพลง",                       "th",    "TH", "TH:th"),        # 7
     ("교차정체성", "세대·프랑스Z",   "génération Z musique",            "fr",    "FR", "FR:fr"),        # 17
+    # 정체성 축 (2026-12-01 · 대표 「정체성 축 질의도 재봐」). 후보 22를 재고 일곱을 넣었다.
+    # 뺀 것은 정본 md의 「2026-12-01 정체성 축」. 괄호 = 2개월 수확.
+    ("교차정체성", "정체성·일본오타쿠", "オタク",                         "ja",    "JP", "JP:ja"),        # 78
+    ("교차정체성", "정체성·일본BL",   "BLドラマ",                        "ja",    "JP", "JP:ja"),        # 46
+    ("교차정체성", "정체성·중국팬권", "饭圈",                            "zh-CN", "CN", "CN:zh-Hans"),   # 63
+    ("교차정체성", "정체성·태국Y",    "ซีรีส์วาย",                        "th",    "TH", "TH:th"),        # 5
+    ("교차정체성", "정체성·인니팬덤", "fandom",                          "id",    "ID", "ID:id"),        # 25
+    ("교차정체성", "정체성·브라질팬덤", "fandom",                        "pt-BR", "BR", "BR:pt-419"),    # 23
+    ("교차정체성", "정체성·영어라틴", "Latin music",                     "en-US", "US", "US:en"),        # 77
     # --- 행위자 축 (2026-10-08). 목록 **끝**에 둔다 - 앞 질의가 URL을 선점하므로
     # 이 줄들의 「신규」가 곧 「행위자 축이 더해 주는 양」이고 query_yield에서도
     # 한계 기여로 읽힌다. 순서를 바꾸면 그 측정이 깨진다.
@@ -262,11 +271,14 @@ title_ko: 제목을 자연스러운 한국어로(한국어면 그대로). 제품
 {region_guide}  예 - 나이지리아 아프로비츠 레이블 계약 기사는 africa-ssa.
   스웨덴 레이블 인수 기사는 europe. IFPI 세계 음반시장 연간 집계는 multinational.
 
+country: region으로 고른 시장이 **한 나라**면 그 나라의 ISO 3166 두 글자 코드(JP·CN·TH·ID·VN·PH·US·GB·FR·DE·ES·SA·AE·MX·BR 등).
+  여러 나라에 걸치거나 알 수 없으면 빈 문자열. 매체 국적이 아니라 기사가 다루는 시장이다.
+
 제목: {title}
 출처: {source}
 
 {names_rule}
-{{"is_entertainment": true, "is_person": false, "title_ko": "...", "region": "...", "names": "..."}}"""
+{{"is_entertainment": true, "is_person": false, "title_ko": "...", "region": "...", "country": "..", "names": "..."}}"""
 
 
 # 판정 보류 표식 (2026-09-10). classify_failed(판정하려다 실패)와 다르다.
@@ -287,7 +299,7 @@ def _is_usage_limit(exc) -> bool:
 # 3층 방어가 bool·str·enum만 건지고 list를 못 건지는데, `llm_json.py`는
 # nvl-vibe-radar와 쌍둥이라 한쪽만 고치면 어긋난다. 문자열이면 기존 기계가 그대로 쓴다.
 GATE_KEYS = {"is_entertainment": "bool", "is_person": "bool", "title_ko": "str",
-             "region": "enum", "names": "str"}
+             "region": "enum", "names": "str", "country": "str"}
 
 def classify(client, title: str, source: str) -> dict:
     msg = client.messages.create(
@@ -396,7 +408,7 @@ def main() -> int:
     for x in picked:
         # **밖에서 초기화한다.** `d`는 try 안에서만 묶여서, 판정이 실패하거나
         # --no-gate면 앞 기사의 값이 그대로 따라붙는다(2026-10-14 - names를 더하며 봤다).
-        ie, tko, reg, ip, nm = None, "", "", False, ""
+        ie, tko, reg, ip, nm, ctry = None, "", "", False, "", ""
         if client:
             try:
                 d = classify(client, x["title"], x.get("source") or "")
@@ -404,6 +416,11 @@ def main() -> int:
                 ip = d.get("is_person") is True or str(d.get("is_person")).lower() == "true"
                 tko = (d.get("title_ko") or "").strip()
                 reg = (d.get("region") or "").strip()
+                # 나라 코드 (2026-12-01 · 웹서비스의 도시 탭 재료). 표에 칸을 안 만들고 tags에
+                # `c:JP` 꼴로 싣는다 - 칸이 없을 때 적재가 통째로 거부되는 순서 사고를 피한다.
+                ctry = (d.get("country") or "").strip().upper()
+                if not (len(ctry) == 2 and ctry.isascii() and ctry.isalpha()):
+                    ctry = ""
                 nm = d.get("names") or ""
             except Exception as e:
                 if _is_usage_limit(e):
@@ -433,6 +450,7 @@ def main() -> int:
             "topics": [],
             "tags": ([x["factor_hint"], "q:" + (x.get("query_name") or "?")]
                      + (["person"] if (is_ent and ip and person_lang_ok(x.get("hl"))) else [])
+                     + (["c:" + ctry] if (is_ent and ctry) else [])
                      + (name_tags(nm) if is_ent else [])),
             "is_entertainment": is_ent,
             "status": "pending" if is_ent else "filtered_out",
