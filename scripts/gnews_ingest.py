@@ -298,6 +298,9 @@ def _is_usage_limit(exc) -> bool:
 # names는 배열이 아니라 **쉼표로 이은 문자열**로 받는다 (2026-10-14). `parse_obj`의
 # 3층 방어가 bool·str·enum만 건지고 list를 못 건지는데, `llm_json.py`는
 # nvl-vibe-radar와 쌍둥이라 한쪽만 고치면 어긋난다. 문자열이면 기존 기계가 그대로 쓴다.
+# 엔터 게이트 동시 호출 수 (2026-12-04). 위 반복문 머리 주석이 경위다.
+GATE_WORKERS = 8
+
 GATE_KEYS = {"is_entertainment": "bool", "is_person": "bool", "title_ko": "str",
              "region": "enum", "names": "str", "country": "str"}
 
@@ -405,13 +408,35 @@ def main() -> int:
 
     rows, kept, gl_fallback = [], 0, 0
     deferred = bool(args.no_gate)
-    for x in picked:
+    # 판정을 병렬로 먼저 돌린다 (2026-12-04). 질의를 46개에서 71개로 늘린 12-01부터 하루 신규가
+    # 330건에서 968건(사흘 적체 포함)이 됐고, 한 건씩 1.2초 남짓 차례로 돌다 20분 제한에 걸려
+    # 12-01~12-03 사흘 연속 취소됐다. 적재가 맨 끝에 한 번이라 사흘 치가 통째로 버려졌다.
+    # 동시 8개면 같은 양이 3분 안팎이다(추정 · 실측은 다음 실행 로그의 소요 시간).
+    verdicts: dict[int, object] = {}
+    if client:
+        from concurrent.futures import ThreadPoolExecutor
+
+        def _one(i_x):
+            i, x = i_x
+            try:
+                return i, classify(client, x["title"], x.get("source") or "")
+            except Exception as e:  # 예외도 결과로 돌려 아래 반복문이 같은 자리에서 처리한다
+                return i, e
+
+        with ThreadPoolExecutor(max_workers=GATE_WORKERS) as ex:
+            for i, v in ex.map(_one, enumerate(picked)):
+                verdicts[i] = v
+    for i_row, x in enumerate(picked):
         # **밖에서 초기화한다.** `d`는 try 안에서만 묶여서, 판정이 실패하거나
         # --no-gate면 앞 기사의 값이 그대로 따라붙는다(2026-10-14 - names를 더하며 봤다).
         ie, tko, reg, ip, nm, ctry = None, "", "", False, "", ""
         if client:
             try:
-                d = classify(client, x["title"], x.get("source") or "")
+                d = verdicts.get(i_row)
+                if isinstance(d, Exception):
+                    raise d
+                if d is None:
+                    raise RuntimeError("판정 결과 없음")
                 ie = d.get("is_entertainment")
                 ip = d.get("is_person") is True or str(d.get("is_person")).lower() == "true"
                 tko = (d.get("title_ko") or "").strip()
@@ -428,7 +453,7 @@ def main() -> int:
                     if not deferred:
                         log.warning("지출 한도 도달 - 이후 전건 판정 보류로 적재한다")
                     deferred = True
-                    client = None
+                    # 병렬이라 뒤 기사도 이미 판정을 시도했다 - client를 끄지 않고 기사마다 같은 자리에서 보류로 떨어진다.
                 else:
                     log.warning("분류 실패: %s", str(e)[:70])
         if reg not in VALID_REGIONS:

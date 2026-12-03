@@ -27,7 +27,7 @@ on:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40   # 2026-12-04 20에서 올렸다 - 질의 71개 · 판정은 병렬 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
