@@ -500,6 +500,17 @@ def main() -> int:
     h = {"apikey": sb_key, "Authorization": "Bearer " + sb_key,
          "Content-Type": "application/json",
          "Prefer": "resolution=merge-duplicates,return=minimal"}
+    # 같은 기사가 두 질의에 걸리면 한 묶음에 같은 url이 둘 들어가 묶음 100건이 통째로 거부된다
+    # (2026-12-04 복구 실행에서 409 · url 유일 키). 질의를 71개로 늘린 뒤 잦아졌다. 먼저 걸린 쪽만 남긴다.
+    seen_url, uniq = set(), []
+    for r in rows:
+        if r.get("url") in seen_url:
+            continue
+        seen_url.add(r.get("url"))
+        uniq.append(r)
+    if len(uniq) < len(rows):
+        print("같은 url 중복 %d건을 걷었다" % (len(rows) - len(uniq)))
+    rows = uniq
     wrote = 0
     for i in range(0, len(rows), 100):
         chunk = rows[i:i + 100]
