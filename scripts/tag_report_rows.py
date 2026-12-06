@@ -14,6 +14,10 @@ kocca.kr URL 10건 중 **archived 8 · pending 2 · picked 0**이다. 표시를 
 **드롭 파일이 정본이다.** 발행처 이름이나 도메인으로 추정하지 않는다 - KOCCA는 뉴스룸
 수집기에도 있어 추정하면 뉴스가 섞인다.
 
+**URL만으로도 모자라 `collector='newsroom'`을 같이 본다** (2026-12-06 · run-audit 1바퀴 지적 8).
+첫 판이 URL만 맞춰 **다른 수집기가 같은 주소로 들인 2행(Luminate · vibe_search와 newsletter)**에도
+표시를 붙였고, 그중 하나는 풀 탭과 리서치 탭에 같이 떴다. 드롭이 적재한 행은 전부 newsroom이다.
+
 **다시 돌려도 안전하다** - 이미 표시가 있고 pending인 행은 건너뛴다.
 
 사용:
@@ -87,6 +91,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--apply", action="store_true", help="실제로 고친다(없으면 미리보기)")
     ap.add_argument("--limit", type=int, default=0, help="고칠 건수 상한(시험용)")
+    ap.add_argument("--unmark-stray", action="store_true",
+                    help="드롭이 적재하지 않은 행(newsroom이 아닌데 표시가 붙은 것)에서 표시를 뗀다")
     args = ap.parse_args()
 
     _load_env()
@@ -98,7 +104,8 @@ def main():
     print(f"드롭 파일에서 URL {len(urls)}개를 받았다")
     tagged = restored = skipped = 0
     for url, drop_name in urls.items():
-        q = "radar_items?select=id,title,status,tags&url=eq." + urllib.parse.quote(url, safe="")
+        q = ("radar_items?select=id,title,status,tags,collector&collector=eq.newsroom&url=eq."
+             + urllib.parse.quote(url, safe=""))
         try:
             rows = _req(q)
         except urllib.error.HTTPError as e:
@@ -140,6 +147,20 @@ def main():
         else:
             continue
         break
+
+    if args.unmark_stray:
+        try:
+            stray = _req("radar_items?select=id,title,tags,collector"
+                         "&tags=cs.%7B" + TAG + "%7D&collector=neq.newsroom")
+        except urllib.error.HTTPError as e:
+            stray = []
+            print(f"  [경고] 잘못 붙은 표시 조회 실패: {e}")
+        for row in stray:
+            tags = [t for t in (row.get("tags") or []) if t != TAG]
+            print(f"  표시 뗀다 | {row.get('collector')} | {row.get('title', '')[:50]}")
+            if args.apply:
+                _req("radar_items?id=eq." + row["id"], method="PATCH", body={"tags": tags})
+        print(f"  드롭이 적재하지 않은 행 {len(stray)}건")
 
     head = "고쳤다" if args.apply else "고칠 것"
     print(f"\n{head} - 표시 {tagged}건 · 되살림 {restored}건 · 그대로 {skipped}건")

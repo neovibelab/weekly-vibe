@@ -80,8 +80,15 @@ def _fetch_paged(url: str, params: dict) -> list[dict]:
 
 
 def fetch_all() -> list[dict]:
+    # **면제·시효에 쓰는 칸은 여기 실려야 한다** - 안 실으면 그 판정이 조용히 전부 거짓이 된다.
+    # 2026-12-06 실측 - `tags`가 빠져 `_is_report`가 26,833행에서 전부 False였고
+    # 상한 대상 251건 중 **79건이 리포트**였다(같은 행에 tags만 실으면 0건이다).
+    # 에러도 경고도 안 나고 **면제 호출 세 자리를 지워도 결과가 같다.**
+    # `tense`는 아직 안 싣는다 - 넣으면 시제 시효가 그날 바로 돌아 이번 변경과 무관한
+    # archive가 난다(pending 중 시제가 있는 행 519 · 그중 지금 시효에 걸리는 것 41건).
+    # 그 자리는 따로 본다.
     return _fetch_paged(_base(), {
-        "select": "id,status,collector,created_at,status_updated_at,source,title",
+        "select": "id,status,collector,created_at,status_updated_at,source,title,tags",
     })
 
 
