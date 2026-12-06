@@ -159,7 +159,11 @@ def push_items_to_dashboard(items, drop_path):
             "summary": it["summary"][:1000],
             "filter_verdict": "pass",
             "status": "pending",
-            "tags": [],
+            # `report` 표시 - 리포트는 뉴스가 아니다 (2026-12-06 대표 「뉴스와 리서치 등을 파악하는 용도」).
+            # 이 표시가 없던 동안 드롭 10건 중 8건이 뉴스와 같은 상한 · 시효에 걸려
+            # archived로 내려갔고 (2026-12-06 실측 · kocca.kr URL 기준) 콕핏에서 고른 것이 0건이다.
+            # 읽는 자리 둘 - `pool_maintenance.py`의 면제 · 콕핏 `리서치` 탭.
+            "tags": ["report"],
             "collector": "newsroom",
             "region": region,
             "topics": [],

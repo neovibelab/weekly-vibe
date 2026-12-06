@@ -65,7 +65,7 @@
     `newsletter_ingest.py`·`newsroom_ingest.py`의 `TOPIC_KEYS` · `nvl-vibe-radar`의
     `app.py` VALID_TOPICS·`dashboard.html` 필터/TOPICS/CROSS_CUL.
 - **고유명사 후보**: 게이트가 항목마다 `names`를 받아 `tags`에 `n:<이름>`으로 남긴다. 두뇌
-  `raw/names/` 사전의 **후보 공급까지**이고 등재는 세션이 한다(무인 푸시 금지).
+  `raw/dict/names/` 사전의 **후보 공급까지**이고 등재는 세션이 한다(무인 푸시 금지).
   **문구·변환 정본 = `scripts/name_gate.py`** - 수집기 넷이 import한다. **복제하지 않는다** -
   역매칭은 글자가 같아야 세므로 수집기마다 문구가 갈리면 같은 대상이 두 줄로 쌓인다.
   산출 = `../scripts/wiki-candidates.py`.
@@ -286,6 +286,13 @@ Anthropic `web_search` 도구에 날짜 필터 파라미터가 없어 코드 레
   드롭의 1위 메달+신규 리포트를 파싱(`parse_drop_items`)해 `radar_items`에
   `collector='newsroom'`으로 적재(다시보기=기보유 제외, URL 중복 merge-duplicates,
   `SUPABASE_URL/KEY` env를 정시+백업 양쪽에 주입).
+- **표시 - `tags`에 `report`를 남긴다** (2026-12-06 대표 「뉴스와 리서치 등을 파악하는 용도」).
+  그 표시가 없던 동안 리포트가 **뉴스와 구분되지 않아 같은 상한 · 시효를 맞았다** - 12-06 실측에서
+  **90건 중 80건이 archived**이고 콕핏에서 고른 것이 0건이다. 읽는 자리 둘 -
+  `pool_maintenance.py`의 `_is_report`(상한 · 시제 시효 · 픽 시효 **셋에서 면제**) ·
+  레이더 콕핏의 **리서치 탭**. 표시 전에 쌓인 행은 `scripts/tag_report_rows.py`가
+  드롭 파일의 URL로 맞춘다(`--apply` 없으면 미리보기 · 다시 돌려도 안전).
+  **발행처 이름으로 추정하지 않는다** - KOCCA는 뉴스룸 수집기에도 있어 뉴스가 섞인다.
 - 적재: `.github/workflows/discord-report-drop.yml`(**파일명은 호환 위해 유지** - Discord는
   폐지됐다) - `drops/` push 시 즉시 + 월요일 **13:17 KST** 백업 cron. 실제 발송은 위 신선도
   가드로 **새 드롭 있을 때만.**
@@ -320,6 +327,7 @@ Anthropic `web_search` 도구에 날짜 필터 파라미터가 없어 코드 레
 | `actor_watch` | 기준일 2026-10-08 · **6주(2026-11-19)** 연속 사각지대 0이면 접는다 | **판정 2026-11-23 · 못셈 · 셀 자리 없음**(아래 블록) |
 > **판정 2026-11-23 - 못셈. 셀 자리가 없다.** 창(11-19)이 닫혔는데 **`scripts/actor_watch.py`가 적재를 안 한다** - 그 파일이 스스로 「RSS는 공짜이고 LLM을 안 쓴다. 적재도 안 한다」고 적고 산출 파일도 0개다(`find . -name '*actor_watch*' -not -name '*.py'`). **「6주 연속」을 세려면 6주치 실행 기록이 있어야 하는데 과거를 볼 자리가 없다.** 고칠 자리는 조건이 아니라 **그 도구에 한 줄 로그를 붙이는 것**이고, 안 붙일 거면 조건을 접는다. 둘 중 무엇을 하나는 그 도구의 값 판단이라 열어 둔다.
 | 검수 적재 (`radar_audit`) | 기준일 2026-10-08 · **8주(2026-12-03)** 쌓아 다섯 숫자가 모두 평평하면 접는다 | **셀 수 없다** |
+| 리포트 시효 면제 | 기준일 2026-12-06 · **4주(2027-01-03)**에 리서치 탭에서 고른 리포트(`tags`에 `report` · `status='picked'`)가 0건이면 면제를 걷고 뉴스와 같은 상한 · 시효로 되돌린다. 재는 명령 = 콕핏 `/api/ops`의 `research.picked` | 미달 |
 | 인터뷰 digest | 기준일 2026-10-08 · **8주(2026-12-03)** 동안 리서치 보고서·발행에 안 쓰이면 수집을 접는다 | 미달 |
 | 질의별 수확 보고 | 기준일 2026-10-08 · **6개월(2027-04-08)** 돌려 지목된 질의가 하나도 없으면 접는다 | 미달 |
 | 검색 예산 (`VS_SEARCH_USES=5`) | 기준일 2026-09-18 · **창이 없다** - 지역당 후보가 2주 연속 평균 1건 아래면 6으로 되돌린다 | 상시 |
@@ -374,6 +382,7 @@ weekly-vibe/
 │   ├── query_yield.py           ← 질의별 수확 깔때기 보고(죽은 질의 지목)
 │   ├── actor_watch.py           ← 행위자 사각지대 감시(수집 없이 「못 본 사건」만)
 │   ├── radar_audit.py           ← 검수 5숫자를 radar-audit-log.md에 한 줄로 적재
+│   ├── tag_report_rows.py       ← 드롭 리포트 행에 `report` 표시 · 시효에 밀린 것 되살림 (§4)
 │   ├── regate.py                ← 보류·실패한 gnews 수집분 일괄 재판정 (§1-5)
 │   ├── fix_title_notation.py    ← 적재된 제목의 표기만 정규화 (§1-5)
 │   ├── pool_maintenance.py      ← 풀 유지보수(상한 archive + 시제·픽 시효)

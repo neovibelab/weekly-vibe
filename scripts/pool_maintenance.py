@@ -159,7 +159,7 @@ def archive_targets(rows, now, exempt_ids=frozenset()):
                 "feed": FEED_KEEP}.get(coll, POOL_KEEP)
         pend = [r for r in rows
                 if r.get("status") == "pending" and r.get("collector") == coll
-                and r.get("id") not in exempt_ids]
+                and r.get("id") not in exempt_ids and not _is_report(r)]
         # 시제 우선, 같은 층에서 최신순. 뒤쪽이 잘린다.
         pend.sort(key=_keep_rank)
         over.extend(pend[keep:])  # 상한 초과분 = 오래된 것
@@ -215,6 +215,20 @@ TENSE_MAX_DAYS_DEFAULT = None
 # 인터뷰 관리는 INTERVIEW_KEEP 상한이 맡는다.
 TENSE_EXEMPT_COLLECTORS = {"interview"}
 
+# 리포트는 뉴스가 아니다 - 상한 · 시제 시효 · 픽 시효 셋에서 면제한다 (2026-12-06).
+# 주간 `/report-scan`이 드롭으로 올리고 `send_report_drop.py`가 `tags`에 `report`를 남긴다.
+# **면제 전 실측** - kocca.kr URL 10건 중 archived 8 · pending 2 · picked 0이고
+# 콕핏에서 고른 것이 0건이다. 리포트는 발행 반년 뒤에도 자료라 뉴스 3일 · 시그널 7일
+# 시효에 걸릴 물건이 아니었다. 인터뷰 면제(위)와 같은 사유다.
+# 관리 수단은 발행처 수 자체가 적다는 것(주간 드롭 1~5건)이고 상한을 따로 두지 않는다.
+# 되돌림 = `weekly-vibe/CLAUDE.md` 「되돌림 조건」의 「리포트 시효 면제」 행.
+REPORT_TAG = "report"
+
+
+def _is_report(row) -> bool:
+    tags = row.get("tags")
+    return isinstance(tags, list) and REPORT_TAG in tags
+
 
 def tense_expiry_targets(rows, now, exempt_ids=frozenset()):
     """시제별 나이를 넘긴 pending을 archived 대상으로."""
@@ -224,7 +238,7 @@ def tense_expiry_targets(rows, now, exempt_ids=frozenset()):
             continue
         if (r.get("collector") not in MANAGED_COLLECTORS or r.get("collector") in TENSE_EXEMPT_COLLECTORS):
             continue
-        if r.get("id") in exempt_ids:
+        if r.get("id") in exempt_ids or _is_report(r):
             continue
         age = _age_days(r, now)
         if age is None:
@@ -244,7 +258,7 @@ def picked_expiry_targets(rows, now):
     #   (2026-07-09 인터뷰 수집기 신설). 20일 시효는 뉴스성 픽에만 적용.
     out = []
     for r in rows:
-        if r.get("status") != "picked" or r.get("collector") == "interview":
+        if r.get("status") != "picked" or r.get("collector") == "interview" or _is_report(r):
             continue
         age = _picked_age_days(r, now)
         if age is not None and age >= PICKED_MAX_DAYS:
