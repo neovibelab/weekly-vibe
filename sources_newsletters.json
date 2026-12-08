@@ -268,6 +268,42 @@
       "from": "mail.theankler.com",
       "name": "The Ankler",
       "region": "global-en"
+    },
+    {
+      "from": "midiaresearch.com",
+      "name": "MIDiA Research",
+      "region": "global-en",
+      "_reason": "2026-12-09 대표 구독 소스 추가 - 메일함에 오는 뉴스레터 중 대장에 없던 것. newsletter@ · info@mg. 둘 다 잡는다"
+    },
+    {
+      "from": "kpia.or.kr",
+      "name": "케뮤인 (한국음반산업협회)",
+      "region": "korea",
+      "_reason": "2026-12-09 대표 구독 소스 추가 - 음악산업 주간 뉴스레터"
+    },
+    {
+      "from": "research_center@kocca.kr",
+      "name": "KOCCA 콘텐츠 리서치",
+      "region": "korea",
+      "_reason": "2026-12-09 대표 구독 소스 추가 - 한국콘텐츠진흥원 연구 뉴스레터(행사 안내도 섞여 온다 - 분류가 거른다)"
+    },
+    {
+      "from": "nytdirect@nytimes.com",
+      "name": "New York Times (The Amplifier 등)",
+      "region": "global-en",
+      "_reason": "2026-12-09 대표 구독 소스 추가 - 음악 · 문화 뉴스레터"
+    },
+    {
+      "from": "every.to",
+      "name": "Every",
+      "region": "global-en",
+      "_reason": "2026-12-09 대표 구독 소스 추가 - AI · 일의 미래. broad를 안 준다(엔터 게이트로 AI 엔터만 남긴다)"
+    },
+    {
+      "from": "soundcharts.com",
+      "name": "Soundcharts",
+      "region": "global-en",
+      "_reason": "2026-12-09 대표 구독 소스 추가 - 음악 데이터 회사 뉴스레터"
     }
   ]
 }
