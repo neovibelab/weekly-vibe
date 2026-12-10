@@ -5,14 +5,14 @@ name: Vibe 후보 수집 (격일)
 #   오전 07:00 KST - 한국·일본 (UTC+9, 현지 조간 직후)
 #   오후 14:00 KST - 중국·동남아 (UTC+7~8, 현지 정오 = 그날 오전 기사 반영)
 #   저녁 21:00 KST - 글로벌(영어, 영국 오후·미국 전일 마감분 흡수)
-# 단일 워크플로 + cron 3개. 각 지역 step의 if가 예약(schedule)·수동(region input)을 분기.
+# 단일 워크플로. 2026-12-10부터 Supabase v32가 지역마다 region 입력으로 따로 부른다(한·일·중·동남아·영어 5회) - 각 지역 step의 if는 region 입력만 본다.
 # 한 번의 예약 실행엔 해당 시간대 지역만 돌고 나머지는 skip(outcome=skipped, 경보 무시).
 
 on:
-  schedule:
-    - cron: '0 22 */2 * *'   # 07:00 KST - 한국·일본
-    - cron: '0 5 */2 * *'    # 14:00 KST - 중국·동남아
-    - cron: '0 12 */2 * *'   # 21:00 KST - 글로벌(영어)
+  # schedule: - 예약은 Supabase pg_cron이 workflow_dispatch로 부른다 (nvl-vibe-radar/supabase_migration_v32_cron_dispatch.sql)
+  #   cron: '0 22 */2 * *'   # 07:00 KST - 한국·일본  <- 2026-12-10 Supabase v32가 부른다
+  #   cron: '0 5 */2 * *'    # 14:00 KST - 중국·동남아  <- 2026-12-10 Supabase v32가 부른다
+  #   cron: '0 12 */2 * *'   # 21:00 KST - 글로벌(영어)  <- 2026-12-10 Supabase v32가 부른다
   workflow_dispatch:
     inputs:
       # 이 목록은 vibe_search.py의 **검색 프로파일** 키다. 저장되는 지역 값(radar_items.region)은
@@ -58,7 +58,7 @@ jobs:
 
       - name: 한국
         id: korea
-        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'korea')) || (github.event_name == 'schedule' && github.event.schedule == '0 22 */2 * *') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'korea')) }}
         timeout-minutes: 10
         continue-on-error: true
         env:
@@ -71,7 +71,7 @@ jobs:
 
       - name: 글로벌(영어)
         id: global_en
-        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'global-en')) || (github.event_name == 'schedule' && github.event.schedule == '0 12 */2 * *') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'global-en')) }}
         timeout-minutes: 10
         continue-on-error: true
         env:
@@ -84,7 +84,7 @@ jobs:
 
       - name: 중국
         id: china
-        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'china')) || (github.event_name == 'schedule' && github.event.schedule == '0 5 */2 * *') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'china')) }}
         timeout-minutes: 10
         continue-on-error: true
         env:
@@ -98,7 +98,7 @@ jobs:
 
       - name: 일본
         id: japan
-        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'japan')) || (github.event_name == 'schedule' && github.event.schedule == '0 22 */2 * *') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'japan')) }}
         timeout-minutes: 10
         continue-on-error: true
         env:
@@ -111,7 +111,7 @@ jobs:
 
       - name: 동남아
         id: sea
-        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'southeast-asia')) || (github.event_name == 'schedule' && github.event.schedule == '0 5 */2 * *') }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && (github.event.inputs.region == '' || github.event.inputs.region == 'all' || github.event.inputs.region == 'southeast-asia')) }}
         timeout-minutes: 10
         continue-on-error: true
         env:

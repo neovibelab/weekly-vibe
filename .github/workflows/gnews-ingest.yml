@@ -7,8 +7,8 @@ name: 구글 뉴스 수집 (매일)
 # RSS라 키도 쿼터도 없다. 질의는 2단어 이내 - 다단어 AND는 수확이 0이 된다(실측).
 
 on:
-  schedule:
-    - cron: '30 21 * * *'   # 매일 06:30 KST (21:30 UTC) - 아시아 조간 전에 전일분 흡수
+  # schedule: - 예약은 Supabase pg_cron이 workflow_dispatch로 부른다 (nvl-vibe-radar/supabase_migration_v32_cron_dispatch.sql)
+  #   cron: '30 21 * * *'   # 매일 06:30 KST (21:30 UTC) - 아시아 조간 전에 전일분 흡수  <- 2026-12-10 Supabase v32가 부른다
   workflow_dispatch:
     inputs:
       lookback_days:

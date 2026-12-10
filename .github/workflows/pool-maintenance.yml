@@ -2,7 +2,7 @@ name: Vibe 풀 유지보수 (집계·정리)
 # radar_items 풀 집계 + 자동수집 pending 최신 50개 초과분 → archived 전환.
 # scripts/pool_maintenance.py. picked·manual은 영구 보존, 대시보드는 archived 숨김.
 #
-# - 매일 schedule(01:00 KST): 자동 정리(--apply)로 풀 ~50개 유지
+# - 매일 01:00 KST: Supabase v32가 apply=true로 부른다(2026-12-10 - 구 schedule 실행의 --apply와 같다)
 # - 수동 dispatch: apply 체크 시 정리, 아니면 대상 미리보기(DB 변경 0)
 
 on:
@@ -12,8 +12,8 @@ on:
         description: '실제 archived 전환 (체크 안 하면 대상 미리보기)'
         type: boolean
         default: false
-  schedule:
-    - cron: '0 16 * * *'   # 매일 01:00 KST (16:00 UTC) - 풀 ~50개 유지
+  # schedule: - 예약은 Supabase pg_cron이 workflow_dispatch로 부른다 (nvl-vibe-radar/supabase_migration_v32_cron_dispatch.sql)
+  #   cron: '0 16 * * *'   # 매일 01:00 KST (16:00 UTC) - 풀 ~50개 유지  <- 2026-12-10 Supabase v32가 부른다
 
 jobs:
   maintain:
@@ -29,4 +29,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: python scripts/pool_maintenance.py --stats ${{ (github.event_name == 'schedule' || inputs.apply) && '--apply' || '' }}
+        run: python scripts/pool_maintenance.py --stats ${{ inputs.apply && '--apply' || '' }}

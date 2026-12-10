@@ -6,8 +6,8 @@ name: 인터뷰 수집 (화·금)
 #    첫 자동 수집이 안 보이면 workflow_dispatch로 1회 수동 발화할 것.
 
 on:
-  schedule:
-    - cron: '0 2 * * 2,5'   # 화·금 11:00 KST (02:00 UTC). 인터뷰는 저빈도·에버그린 - 주 2회로 충분
+  # schedule: - 예약은 Supabase pg_cron이 workflow_dispatch로 부른다 (nvl-vibe-radar/supabase_migration_v32_cron_dispatch.sql)
+  #   cron: '0 2 * * 2,5'   # 화·금 11:00 KST (02:00 UTC). 인터뷰는 저빈도·에버그린 - 주 2회로 충분  <- 2026-12-10 Supabase v32가 부른다
   workflow_dispatch:
     inputs:
       lookback_days:

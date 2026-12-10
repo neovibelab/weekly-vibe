@@ -3,8 +3,8 @@ name: 뉴스룸 수집 (매일)
 # 분류 후 Supabase radar_items(collector='newsroom')에 적재. vibe_search·newsletter와 같은 풀.
 
 on:
-  schedule:
-    - cron: '0 1 * * *'    # 매일 10:00 KST (01:00 UTC) - 미국 뉴스룸 전일분(美 업무시간=韓 야간) 흡수
+  # schedule: - 예약은 Supabase pg_cron이 workflow_dispatch로 부른다 (nvl-vibe-radar/supabase_migration_v32_cron_dispatch.sql)
+  #   cron: '0 1 * * *'    # 매일 10:00 KST (01:00 UTC) - 미국 뉴스룸 전일분(美 업무시간=韓 야간) 흡수  <- 2026-12-10 Supabase v32가 부른다
   workflow_dispatch:
     inputs:
       lookback_days:

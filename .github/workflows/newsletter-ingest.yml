@@ -3,9 +3,9 @@ name: 뉴스레터 수집 (매일)
 # 분류 후 Supabase radar_items(collector='newsletter')에 적재. vibe_search와 같은 풀.
 
 on:
-  schedule:
-    - cron: '30 0 * * *'    # 09:30 KST (00:30 UTC) - 아침 클러스터(빌보드 06시·롱블랙 ~09시·국내 일간 IPDaily/폴인레터 08시) 직후
-    - cron: '0 14 * * *'     # 23:00 KST (14:00 UTC) - 저녁 클러스터(SCMP 다회·Jing 2판 ~22:25·Nanjing·Marion 저녁) 직후
+  # schedule: - 예약은 Supabase pg_cron이 workflow_dispatch로 부른다 (nvl-vibe-radar/supabase_migration_v32_cron_dispatch.sql)
+  #   cron: '30 0 * * *'    # 09:30 KST (00:30 UTC) - 아침 클러스터(빌보드 06시·롱블랙 ~09시·국내 일간 IPDaily/폴인레터 08시) 직후  <- 2026-12-10 Supabase v32가 부른다
+  #   cron: '0 14 * * *'     # 23:00 KST (14:00 UTC) - 저녁 클러스터(SCMP 다회·Jing 2판 ~22:25·Nanjing·Marion 저녁) 직후  <- 2026-12-10 Supabase v32가 부른다
   workflow_dispatch:
     inputs:
       lookback_days:
