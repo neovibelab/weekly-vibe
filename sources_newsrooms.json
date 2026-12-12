@@ -105,6 +105,36 @@
       "name": "Marketing Dive",
       "region": "north-america",
       "_note": "미국 마케팅 전문 매체. 크리에이터 커머스·브랜드 x 작품 광고가 들어온다. 2026-12-12 실측 10항목(나흘) · 제목 엔터 낱말 50% - 묶음 수율 기준선 34.8%를 넘는다. 엔터 아닌 마케팅 일반은 게이트가 떨어뜨린다 (2026-12-13 등재 · 같은 문서 11절)"
+    },
+    {
+      "feed": "https://maily.so/bizkit/feed",
+      "name": "BIZKIT의 콘텐츠 자본론",
+      "region": "korea",
+      "note": "콘텐츠 비교군 - 같은 독자를 놓고 다투는 국내 매체. 소재 후보의 차별점을 셀 때 nvl-vibe-radar/peer_check.py가 이 이름으로 센다. 대장 = NVL agents/콘텐츠-비교군.tsv (2026-12-13 등재)"
+    },
+    {
+      "feed": "https://www.ize.co.kr/rss/allArticle.xml",
+      "name": "아이즈",
+      "region": "korea",
+      "note": "콘텐츠 비교군 - 같은 독자를 놓고 다투는 국내 매체. 소재 후보의 차별점을 셀 때 nvl-vibe-radar/peer_check.py가 이 이름으로 센다. 대장 = NVL agents/콘텐츠-비교군.tsv (2026-12-13 등재)"
+    },
+    {
+      "feed": "https://idology.kr/feed",
+      "name": "아이돌로지",
+      "region": "korea",
+      "note": "콘텐츠 비교군 - 같은 독자를 놓고 다투는 국내 매체. 소재 후보의 차별점을 셀 때 nvl-vibe-radar/peer_check.py가 이 이름으로 센다. 대장 = NVL agents/콘텐츠-비교군.tsv (2026-12-13 등재)"
+    },
+    {
+      "feed": "_https://www.weiv.co.kr/feed",
+      "name": "weiv",
+      "region": "korea",
+      "note": "콘텐츠 비교군 - 같은 독자를 놓고 다투는 국내 매체. 소재 후보의 차별점을 셀 때 nvl-vibe-radar/peer_check.py가 이 이름으로 센다. 대장 = NVL agents/콘텐츠-비교군.tsv (2026-12-13 등재) · 2026-12-13 수집기 UA(Chrome 전체 문자열)로 fetch가 4회 모두 끊겨 껐다(짧은 UA는 200) - UA를 바꾸면 모든 피드에 걸려서 이 한 곳만 끈다"
+    },
+    {
+      "feed": "https://www.entermedia.co.kr/rss/allArticle.xml",
+      "name": "엔터미디어",
+      "region": "korea",
+      "note": "콘텐츠 비교군 - 같은 독자를 놓고 다투는 국내 매체. 소재 후보의 차별점을 셀 때 nvl-vibe-radar/peer_check.py가 이 이름으로 센다. 대장 = NVL agents/콘텐츠-비교군.tsv (2026-12-13 등재)"
     }
   ]
 }

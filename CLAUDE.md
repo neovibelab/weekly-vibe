@@ -154,6 +154,7 @@
   차트메트릭 2종 + 한국 산업 매체 2종 + 1차 자료 RIAA·Deezer + 마케팅 매체 2종(Music Ally 웹 ·
   Marketing Dive · 2026-12-13). **2026-12-13부터 이 수집분과 뉴스레터 수집분이 레이더 바이브 묶기에
   들어간다** - 레이더 `radar_flows.py`의 `FLOW_SKIP`(인터뷰만 뺀다)과 리포트 표시(`report`) 거르기가 정본이다.
+  **콘텐츠 비교군 넷(BIZKIT · 아이즈 · 아이돌로지 · 엔터미디어 · 2026-12-13)은 예외다** - 신호가 아니라 소재 후보의 차별점을 재는 비교 대상이라 **NVL 안에서 돌릴 때(주간 판)** `radar_flows.py`가 source 이름으로 빼고(레이더 배포 작업에는 대장이 없어 저장되는 바이브에는 들어간다) `nvl-vibe-radar/peer_check.py`가 센다. 대장 = NVL `agents/콘텐츠-비교군.tsv`(weiv는 피드가 수집기 UA를 끊어 꺼 뒀다).
   소재 후보 스크립트(`radar_shortlist.py`의 `SKIP_COLLECTORS`)는 계속 뺀다.
 - **소스 유형 둘** - 기본은 RSS·Atom. **피드가 없는 곳은 `type: "sitemap"`**으로 받는다.
   `sitemap.xml`의 `<loc>`을 `path_prefix`로 거른 뒤 각 기사 페이지에서 프리렌더된 `<title>`과
