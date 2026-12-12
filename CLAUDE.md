@@ -150,8 +150,10 @@
 
 - **엔진**: `scripts/newsroom_ingest.py` - RSS(`item`)·Atom(`entry`) fetch(stdlib
   `xml.etree`) → 룩백 내 항목 → Claude haiku 분류 → upsert. 지역은 소스별 고정 힌트.
-- **allowlist**: `sources_newsrooms.json` - 17소스(IP홀더·플랫폼 + 아카이브·연구 +
-  차트메트릭 2종 + 한국 산업 매체 2종 + 1차 자료 RIAA·Deezer).
+- **allowlist**: `sources_newsrooms.json`(수는 파일이 센다) - IP홀더·플랫폼 + 아카이브·연구 +
+  차트메트릭 2종 + 한국 산업 매체 2종 + 1차 자료 RIAA·Deezer + 마케팅 매체 2종(Music Ally 웹 ·
+  Marketing Dive · 2026-12-13). **이 수집분은 레이더 바이브 묶기에 안 들어간다** - 레이더
+  `radar_shortlist.py`의 `SKIP_COLLECTORS`가 뺀다.
 - **소스 유형 둘** - 기본은 RSS·Atom. **피드가 없는 곳은 `type: "sitemap"`**으로 받는다.
   `sitemap.xml`의 `<loc>`을 `path_prefix`로 거른 뒤 각 기사 페이지에서 프리렌더된 `<title>`과
   meta description을 뽑고, 그다음(게이트·번역·적재·중복제거)은 피드 경로와 같다.

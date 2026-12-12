@@ -93,6 +93,18 @@
       "name": "바이라인네트워크",
       "region": "korea",
       "_note": "한국 산업 매체. 커머스·플랫폼 분석(커머스BN 연재). 피드가 20건이라 빨리 밀린다 - 매일 수집이라 괜찮다. 보안·엔터프라이즈 AI 기사는 게이트의 is_entertainment가 떨어뜨린다 (2026-10-08 등재)"
+    },
+    {
+      "feed": "https://musically.com/feed/",
+      "name": "Music Ally",
+      "region": "multinational",
+      "_note": "음악 산업 마케팅·진출 매체. 뉴스레터(sources_newsletters)로도 받지만 그쪽은 한 호가 한 행이고 이 피드는 기사 하나가 한 행이다. 2026-12-12 실측 15항목(하루치) · 제목 엔터 낱말 86% (2026-12-13 등재 · 업계 세 질문 - NVL projects/2026-11-30-레이더-웹서비스-진행중/25 11절)"
+    },
+    {
+      "feed": "https://www.marketingdive.com/feeds/news/",
+      "name": "Marketing Dive",
+      "region": "north-america",
+      "_note": "미국 마케팅 전문 매체. 크리에이터 커머스·브랜드 x 작품 광고가 들어온다. 2026-12-12 실측 10항목(나흘) · 제목 엔터 낱말 50% - 묶음 수율 기준선 34.8%를 넘는다. 엔터 아닌 마케팅 일반은 게이트가 떨어뜨린다 (2026-12-13 등재 · 같은 문서 11절)"
     }
   ]
 }
