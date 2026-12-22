@@ -394,7 +394,60 @@ def existing_urls(sb_url: str, key: str) -> set:
         offset += len(page)
 
 
+def store(sb_url: str, sb_key: str, rows: list[dict], post=None) -> tuple[list[dict], int, int]:
+    """100건씩 저장한다. 돌려주는 것 = (새로 저장된 행, 이미 있어 건너뛴 수, 저장 못 한 수).
+
+    이미 있는 url은 건너뛰고 나머지를 저장한다 (2026-12-22). 전에는 `on_conflict`가 없어 url 유일 키에
+    하나만 걸려도 묶음 100건이 통째로 409로 거부됐다. `existing_urls`가 최근 30일만 봐서 그보다 오래된
+    기사가 다시 들어오면 난다(12-19~22 아홉 판 중 여덟 판에서 100~200건씩).
+    ignore-duplicates라 이미 있는 행의 상태(보관 · 거름)는 안 바뀐다.
+    """
+    h = {"apikey": sb_key, "Authorization": "Bearer " + sb_key,
+         "Content-Type": "application/json",
+         "Prefer": "resolution=ignore-duplicates,return=representation"}
+    new, skipped, lost = [], 0, 0
+    for i in range(0, len(rows), 100):
+        chunk = rows[i:i + 100]
+        r = (post or requests.post)(sb_url.rstrip("/") + "/rest/v1/radar_items",
+                                    params={"on_conflict": "url", "select": "url,status"},
+                                    headers=h, json=chunk, timeout=60)
+        if r.status_code >= 300:
+            log.error("적재 실패 %s :: %s", r.status_code, r.text[:160])
+            lost += len(chunk)
+            continue
+        got = r.json()
+        new += got
+        skipped += len(chunk) - len(got)
+    return new, skipped, lost
+
+
+def _selftest() -> int:
+    """`store` 표본. 가짜 응답이라 네트워크를 안 탄다. 안 보는 축 - DB가 실제로 건너뛰나(실제 실행 로그의 「이미 있어」가 말한다)."""
+    from types import SimpleNamespace as N
+    rows = [{"url": "u%d" % i, "status": "pending" if i % 2 else "filtered_out"} for i in range(250)]
+    asked = []
+
+    def fake(url, params, headers, json, timeout):
+        asked.append((params.get("on_conflict"), "ignore-duplicates" in headers["Prefer"]))
+        if json[0]["url"] == "u100":
+            return N(status_code=500, text="시험용 실패", json=lambda: None)
+        return N(status_code=201, text="", json=lambda: [x for x in json if x["url"] != "u7"])
+
+    logging.disable(logging.CRITICAL)
+    new, skipped, lost = store("http://x", "k", rows, post=fake)
+    cases = [("묶음마다 url 중복을 건너뛰라고 보낸다", asked, [("url", True)] * 3),
+             ("이미 있는 한 건만 빠지고 나머지는 저장된다", (len(new), skipped), (149, 1)),
+             ("실패한 묶음은 저장 못 한 수로 센다", lost, 100)]
+    bad = [c for c in cases if c[1] != c[2]]
+    for name, got, want in bad:
+        print("FAIL %s - 받은 것 %r · 기대 %r" % (name, got, want))
+    print("표본 %d/%d" % (len(cases) - len(bad), len(cases)))
+    return 1 if bad else 0
+
+
 def main() -> int:
+    if "--selftest" in sys.argv:
+        return _selftest()
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="질의당 상한(시험용)")
@@ -555,9 +608,6 @@ def main() -> int:
         print("\n--dry-run - 쓰지 않았다")
         return 0
 
-    h = {"apikey": sb_key, "Authorization": "Bearer " + sb_key,
-         "Content-Type": "application/json",
-         "Prefer": "resolution=merge-duplicates,return=minimal"}
     # 같은 기사가 두 질의에 걸리면 한 묶음에 같은 url이 둘 들어가 묶음 100건이 통째로 거부된다
     # (2026-12-04 복구 실행에서 409 · url 유일 키). 질의를 71개로 늘린 뒤 잦아졌다. 먼저 걸린 쪽만 남긴다.
     seen_url, uniq = set(), []
@@ -569,19 +619,15 @@ def main() -> int:
     if len(uniq) < len(rows):
         print("같은 url 중복 %d건을 걷었다" % (len(rows) - len(uniq)))
     rows = uniq
-    wrote = 0
-    for i in range(0, len(rows), 100):
-        chunk = rows[i:i + 100]
-        r = requests.post(sb_url.rstrip("/") + "/rest/v1/radar_items",
-                          headers=h, json=chunk, timeout=60)
-        if r.status_code >= 300:
-            log.error("적재 실패 %s :: %s", r.status_code, r.text[:160])
-            continue
-        wrote += len(chunk)
-    print("%d건 적재 (pending %d · filtered_out %d)"
-          % (wrote, kept, wrote - kept))
+    new, skipped, lost = store(sb_url, sb_key, rows)
+    n_pend = sum(1 for r in new if r.get("status") == "pending")
+    print("%d건 적재 (pending %d · filtered_out %d) · 이미 있어 건너뜀 %d · 저장 못 함 %d"
+          % (len(new), n_pend, len(new) - n_pend, skipped, lost))
     if gate_dead:
         log.error("엔터 게이트 전건 실패 - 분류가 죽었다. 적재는 했으나 전부 filtered_out이다.")
+        return 1
+    if lost:
+        # 저장 실패도 실패로 끝낸다 (2026-12-22). 0으로 끝나 묶음이 버려지는 동안 워크플로가 성공으로 찍혔다.
         return 1
     return 0
 
