@@ -39,7 +39,7 @@ import uuid
 
 import requests
 
-from llm_json import parse_obj
+from llm_json import answer_text, parse_obj
 from name_gate import NAMES_RULE, NAME_STOP, name_tags  # noqa: F401 - NAME_STOP은 외부 참조 호환
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace",
@@ -363,7 +363,8 @@ GATE_KEYS = {"is_entertainment": "bool", "is_person": "bool", "title_ko": "str",
 
 def classify(client, title: str, source: str) -> dict:
     msg = client.messages.create(
-        model="claude-haiku-4-5-20251001", max_tokens=300,
+        model="claude-haiku-5-5", output_config={"effort": "medium"},
+        max_tokens=3000,  # thinking도 이 상한에 든다
         # temperature는 2026-09-10에 뺐다. 최신 SDK(anthropic 1.x)가 이 인자를
         # 받지 않아 2026-09-02 신설 이후 수집분 530건이 전건 classify_failed로
         # 떨어졌다. 같은 사고를 09-06에 app.py·classify_tense.py에서 고쳤는데
@@ -372,7 +373,7 @@ def classify(client, title: str, source: str) -> dict:
             title=title, source=source, region_guide=REGION_GUIDE,
             names_rule=NAMES_RULE)}],
     )
-    return parse_obj(msg.content[0].text.strip(), GATE_KEYS)
+    return parse_obj(answer_text(msg), GATE_KEYS)
 
 
 def existing_urls(sb_url: str, key: str) -> set:

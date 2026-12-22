@@ -34,7 +34,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 
-from llm_json import parse_obj
+from llm_json import answer_text, parse_obj
 from name_gate import NAMES_RULE, name_tags
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -244,12 +244,13 @@ def classify(title: str, text: str, media: str) -> dict:
             '{"is_interview": true, "is_music_ent": true, "is_industry": true, "person_ko": "...", "title_ko": "...", "summary_ko": "...", "region": "...", "names": "..."}'
         )
         msg = client.messages.create(
-            model="claude-haiku-4-5-20251001", max_tokens=400,
+            model="claude-haiku-5-5", output_config={"effort": "medium"},
+            max_tokens=3000,  # thinking도 이 상한에 든다
             messages=[{"role": "user", "content": prompt}],
         )
         # 3층 방어 = scripts/llm_json.py (레이더 llm_json.py와 쌍둥이).
         # 배열로 감싸 오는 엣지도 모듈이 흡수한다.
-        data = parse_obj(msg.content[0].text.strip(), {
+        data = parse_obj(answer_text(msg), {
             "is_interview": "bool", "is_music_ent": "bool", "is_industry": "bool",
             "person_ko": "str", "title_ko": "str", "summary_ko": "str",
             "region": "enum", "names": "str",

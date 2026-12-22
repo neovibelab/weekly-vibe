@@ -24,7 +24,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 
-from llm_json import parse_obj
+from llm_json import answer_text, parse_obj
 from name_gate import NAMES_RULE, name_tags
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -229,12 +229,13 @@ def classify(title: str, text: str, region_hint: str) -> dict:
             '{"is_entertainment": true, "is_gossip": false, "topics": [...], "is_promo": false, "title_ko": "...", "summary_ko": "...", "region": "...", "names": "..."}'
         )
         msg = client.messages.create(
-            model="claude-haiku-4-5-20251001", max_tokens=400,
+            model="claude-haiku-5-5", output_config={"effort": "medium"},
+            max_tokens=3000,  # thinking도 이 상한에 든다
             messages=[{"role": "user", "content": prompt}],
         )
         # 3층 방어 = scripts/llm_json.py (레이더 llm_json.py와 쌍둥이).
         # topics는 배열이라 3층에서 못 건진다 - 그때는 빈 배열로 떨어진다.
-        data = parse_obj(msg.content[0].text.strip(), {
+        data = parse_obj(answer_text(msg), {
             "is_entertainment": "bool", "is_gossip": "bool", "is_promo": "bool",
             "title_ko": "str", "summary_ko": "str", "region": "enum", "names": "str",
         })

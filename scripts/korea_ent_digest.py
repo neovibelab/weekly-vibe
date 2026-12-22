@@ -25,7 +25,7 @@ import requests
 from anthropic import Anthropic
 from dateutil import parser as dateparser
 
-from llm_json import parse_list
+from llm_json import answer_text, parse_list
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger(__name__)
@@ -171,13 +171,14 @@ def score_vibe(client: Anthropic, articles: list[dict]) -> list[dict]:
         prompt = VIBE_SCORE_PROMPT + json.dumps(batch, ensure_ascii=False)
         try:
             response = client.messages.create(
-                model="claude-haiku-4-5",
-                max_tokens=1024,
+                model="claude-haiku-5-5",
+                output_config={"effort": "medium"},
+                max_tokens=12000,  # thinking도 이 상한에 든다 (2026-12-22 실측 - 15건 묶음 출력 최대 5,082)
                 messages=[{"role": "user", "content": prompt}],
             )
             # 3층 방어 = scripts/llm_json.py (레이더 llm_json.py와 쌍둥이).
             # 코드펜스 제거도 모듈이 한다.
-            results = parse_list(response.content[0].text.strip())
+            results = parse_list(answer_text(response))
             for item in results:
                 idx = item["id"]
                 if idx < len(batch_items):
@@ -253,12 +254,13 @@ def summarize_article(client: Anthropic, article: dict) -> str:
     )
     try:
         response = client.messages.create(
-            model="claude-haiku-4-5",
-            max_tokens=500,
+            model="claude-haiku-5-5",
+            output_config={"effort": "medium"},
+            max_tokens=3000,  # thinking도 이 상한에 든다
             system=SUMMARY_SYSTEM_PROMPT,
             messages=[{"role": "user", "content": prompt}],
         )
-        return response.content[0].text.strip()
+        return answer_text(response)
     except Exception as exc:
         log.error("요약 생성 실패: %s", exc)
         return article["title"]

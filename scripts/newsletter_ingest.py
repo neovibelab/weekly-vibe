@@ -29,7 +29,7 @@ from urllib.parse import quote, urlparse, urlunparse
 
 import requests
 
-from llm_json import parse_obj
+from llm_json import answer_text, parse_obj
 from name_gate import NAMES_RULE, name_tags
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -349,12 +349,13 @@ def classify(subject: str, text: str, region_hint: str, broad: bool = False) -> 
             '{"is_entertainment": true, "is_gossip": false, "is_promo": false, "topics": [...], "title_ko": "...", "summary_ko": "...", "region": "...", "names": "..."}'
         )
         msg = client.messages.create(
-            model="claude-haiku-4-5-20251001", max_tokens=400,
+            model="claude-haiku-5-5", output_config={"effort": "medium"},
+            max_tokens=3000,  # thinking도 이 상한에 든다
             messages=[{"role": "user", "content": prompt}],
         )
         # 3층 방어 = scripts/llm_json.py (레이더 llm_json.py와 쌍둥이).
         # topics는 배열이라 3층에서 못 건진다 - 그때는 빈 배열로 떨어진다.
-        data = parse_obj(msg.content[0].text.strip(), {
+        data = parse_obj(answer_text(msg), {
             "is_entertainment": "bool", "is_gossip": "bool", "is_promo": "bool",
             "title_ko": "str", "summary_ko": "str", "region": "enum", "names": "str",
         })
@@ -493,10 +494,11 @@ def subject_gate(cands: list[dict]) -> list[int]:
     try:
         import anthropic
         client = anthropic.Anthropic(api_key=key)
-        msg = client.messages.create(model="claude-haiku-4-5-20251001", max_tokens=300,
+        msg = client.messages.create(model="claude-haiku-5-5", output_config={"effort": "medium"},
+                                     max_tokens=3000,  # thinking도 이 상한에 든다
                                      messages=[{"role": "user", "content": prompt}])
         # 3층 방어 = scripts/llm_json.py. picks는 정수 배열이라 키별로 건질 게 없다.
-        picks = parse_obj(msg.content[0].text.strip()).get("picks", [])
+        picks = parse_obj(answer_text(msg)).get("picks", [])
         return [p - 1 for p in picks if isinstance(p, int) and 1 <= p <= len(cands)]
     except Exception as e:
         log.warning("캐치올 제목 게이트 실패(생략): %s", e)

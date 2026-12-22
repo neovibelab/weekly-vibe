@@ -34,7 +34,7 @@ import re
 
 log = logging.getLogger(__name__)
 
-__all__ = ["LLMJsonError", "parse_obj", "parse_list"]
+__all__ = ["LLMJsonError", "answer_text", "parse_obj", "parse_list"]
 
 
 class LLMJsonError(ValueError):
@@ -135,6 +135,25 @@ def _salvage(raw: str, salvage_keys: dict) -> dict:
 
 
 # ── 공개 API ──────────────────────────────────────────────
+
+
+def answer_text(msg) -> str:
+    """Messages API 응답에서 답 글자만 꺼낸다 (2026-12-22 Haiku 5.5 이전).
+
+    Haiku 5.5는 요청이 없어도 thinking을 켜서 응답 맨 앞에 thinking 블록이 올 수 있다 -
+    `content[0].text`는 답이 아니거나 AttributeError다. 거절(refusal)과 thinking이 상한을 다 써
+    답이 빈 응답은 `LLMJsonError`로 올린다 - 호출부가 실패로 센다. 답이 있는데 상한에서 끊겼으면
+    경고만 찍고 돌려준다(`parse_obj` 3층이 앞쪽 키를 건진다).
+    """
+    stop = getattr(msg, "stop_reason", None)
+    if stop == "refusal":
+        raise LLMJsonError("모델이 답을 거절했다 (stop_reason=refusal)")
+    text = "".join(b.text for b in (msg.content or []) if getattr(b, "type", "") == "text").strip()
+    if not text:
+        raise LLMJsonError("답 없음 (stop_reason=%s)" % stop)
+    if stop == "max_tokens":
+        log.warning("응답이 max_tokens에서 끊겼다 - 앞부분만 쓴다")
+    return text
 
 
 def parse_obj(raw: str, salvage_keys: dict | None = None) -> dict:

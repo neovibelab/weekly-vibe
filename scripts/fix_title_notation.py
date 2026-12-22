@@ -35,7 +35,7 @@ import sys
 
 import requests
 
-from llm_json import parse_obj
+from llm_json import answer_text, parse_obj
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace",
                               line_buffering=True)
@@ -106,12 +106,13 @@ def patch_title(item_id: str, title: str) -> int:
 
 def fix(client, title: str) -> str | None:
     m = client.messages.create(
-        model="claude-haiku-4-5-20251001", max_tokens=300,
+        model="claude-haiku-5-5", output_config={"effort": "medium"},
+        max_tokens=3000,  # thinking도 이 상한에 든다
         messages=[{"role": "user", "content": PROMPT.format(title=title)}],
     )
     # 3층 방어 = scripts/llm_json.py. 모델이 JSON 뒤에 설명을 붙이면 통짜 파싱이
     # 「Extra data」로 깨진다(2026-09-10 실측 - 586건 중 84건째에서 연속 3회 중단).
-    d = parse_obj(m.content[0].text.strip(),
+    d = parse_obj(answer_text(m),
                   {"changed": "bool", "title": "str"})
     if not d.get("changed"):
         return None

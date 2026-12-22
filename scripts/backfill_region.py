@@ -27,7 +27,7 @@ import sys
 
 import requests
 
-from llm_json import parse_obj
+from llm_json import answer_text, parse_obj
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
@@ -65,7 +65,7 @@ REGION_GUIDE = (
     "multinational을 모르겠다는 뜻으로 쓰지 않는다. 이 칸이 잔여 범주가 되면 "
     "지역 축이 무의미해진다.\n"
 )
-MODEL = "claude-haiku-4-5-20251001"
+MODEL = "claude-haiku-5-5"
 
 
 def _base() -> tuple[str, str]:
@@ -119,10 +119,11 @@ def classify_region(title: str, summary: str) -> tuple[str | None, bool]:
             f"제목: {title}\n요약: {summary[:600]}\n\n"
             '{"region": "..."}'
         )
-        msg = client.messages.create(model=MODEL, max_tokens=60,
+        msg = client.messages.create(model=MODEL, output_config={"effort": "medium"},
+                                     max_tokens=2000,  # thinking도 이 상한에 든다
                                      messages=[{"role": "user", "content": prompt}])
         # 3층 방어 = scripts/llm_json.py (레이더 llm_json.py와 쌍둥이)
-        data = parse_obj(msg.content[0].text.strip(), {"region": "enum"})
+        data = parse_obj(answer_text(msg), {"region": "enum"})
         reg = (data.get("region") or "").strip()
         return (reg if reg in VALID else None), False
     except Exception as e:

@@ -41,7 +41,7 @@ def probe(client: Anthropic, domains: list[str]) -> tuple[list[str], list[str]]:
             break
         try:
             client.messages.create(
-                model="claude-haiku-4-5",
+                model="claude-haiku-5-5",
                 max_tokens=8,
                 tools=[{
                     "type": "web_search_20250305",
