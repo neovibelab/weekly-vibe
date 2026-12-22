@@ -252,3 +252,36 @@ def parse_list(raw: str) -> list:
     else:
         log.warning("모든 파싱 실패, 원문 500자: %s", text[:500])
     return results
+
+
+def _selftest() -> int:
+    """`answer_text` 표본 (2026-12-22). 실행 = `python llm_json.py`.
+
+    안 보는 축 - 부르는 쪽이 `answer_text`를 쓰나(그 자리는 `grep "content\\[0\\]"`) · 실제 API 응답의 꼴.
+    """
+    from types import SimpleNamespace as N
+    think, txt = N(type="thinking", thinking=""), lambda s: N(type="text", text=s)
+
+    def run(content, stop="end_turn"):
+        try:
+            return answer_text(N(content=content, stop_reason=stop))
+        except LLMJsonError:
+            return LLMJsonError
+
+    cases = [
+        ("thinking 뒤의 글자만 읽는다", run([think, txt(' {"a": 1} ')]), '{"a": 1}'),
+        ("글자 블록 둘을 잇는다", run([txt("[1,"), txt("2]")]), "[1,2]"),
+        ("끊겼어도 글자가 있으면 돌려준다", run([think, txt('{"a": 1')], "max_tokens"), '{"a": 1'),
+        ("thinking이 상한을 다 쓰면 실패다", run([think], "max_tokens"), LLMJsonError),
+        ("거절은 글자가 있어도 실패다", run([txt("도울 수 없습니다")], "refusal"), LLMJsonError),
+        ("빈 응답은 실패다", run(None), LLMJsonError),
+    ]
+    bad = [c for c in cases if c[1] != c[2]]
+    for name, got, want in bad:
+        print("FAIL %s - 받은 것 %r · 기대 %r" % (name, got, want))
+    print("표본 %d/%d" % (len(cases) - len(bad), len(cases)))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_selftest())
