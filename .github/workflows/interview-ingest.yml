@@ -22,7 +22,7 @@ on:
 jobs:
   ingest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,3 +37,12 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           INTERVIEW_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '14' }}
         run: python scripts/interview_ingest.py ${{ inputs.dry_run && '--dry-run' || '' }}
+      # 유튜브에서 받은 자료는 30일 안에 새로 받거나 지운다 (2026-12-27 · 규칙 = youtube_tidy.py 머리). 수집이 실패해도 정리는 돈다.
+      - name: 유튜브 자료 30일 정리
+        if: always()
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_WEEKLY_BRIEFING }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python scripts/youtube_tidy.py --selftest && python scripts/youtube_tidy.py ${{ !inputs.dry_run && '--apply' || '' }}

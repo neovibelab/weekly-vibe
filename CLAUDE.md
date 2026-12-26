@@ -199,6 +199,9 @@
   발화를 스킵한다 - 첫 자동 수집이 안 보이면 `workflow_dispatch` 1회 수동.
 - **중복 제거**: 최근 **60일** interview URL 집합 + URL upsert(merge-duplicates).
 - **픽 시효 면제**: `pool_maintenance.py`의 픽 20일 시효에서 `collector='interview'` 픽은 면제.
+- **유튜브 자료 30일 정리** (2026-12-27): 수집 뒤에 `scripts/youtube_tidy.py --apply`가 돈다. 유튜브 API로 받은
+  행만 본다 - 안 쓰는 행은 22일이 지나면 지우고, 쓰는 행은 22일마다 제목과 요약을 새로 받는다(정책이 30일을 넘겨
+  두지 못하게 한다). 아래 digest도 유튜브 회차는 그 안에 돌려야 읽을 수 있다. 규칙과 안전장치는 그 파일 머리가 든다.
 - **쓰는 자리는 대시보드 탭이 아니라 digest다** (2026-10-08 대표 - 「다 보고 들을 시간이
   없다」). `../scripts/podcast-digest.py`가 자동자막(yt-dlp)으로 전사하고 haiku로 회차마다
   **요지 3줄 + 당사자 발언 3\~5개(타임코드)**를 뽑아 두뇌 `raw/library/podcast/`에 채널별로 쌓는다.
@@ -399,6 +402,7 @@ weekly-vibe/
 │   ├── newsletter_ingest.py     ← 뉴스레터 IMAP 수집기 (§1-1)
 │   ├── newsroom_ingest.py       ← 뉴스룸 RSS 수집기 (§1-2)
 │   ├── interview_ingest.py      ← 인터뷰 RSS·유튜브 수집기 (§1-3)
+│   ├── youtube_tidy.py          ← 유튜브 자료를 30일 안에 새로 받거나 지운다 (§1-3)
 │   ├── gnews_ingest.py          ← 구글 뉴스 RSS 수집기 (collector='gnews')
 │   ├── query_yield.py           ← 질의별 수확 깔때기 보고(죽은 질의 지목)
 │   ├── actor_watch.py           ← 행위자 사각지대 감시(수집 없이 「못 본 사건」만)

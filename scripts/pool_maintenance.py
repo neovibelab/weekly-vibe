@@ -185,8 +185,9 @@ def _picked_age_days(row, now):
         return None
 
 
-def aim_source_ids() -> set:
+def aim_source_ids(strict: bool = False) -> set:
     """살아있는 타깃(open·drafting)의 근거 신호 id. aims 테이블이 없으면 빈 집합.
+    strict면 못 읽었을 때 예외를 올린다 - 지우는 쪽(youtube_tidy.py)은 빈 집합을 받으면 근거까지 지운다.
 
     타깃이 레이더의 출구가 되면서(v15) 근거 보존의 기준도 묶음에서 타깃으로 옮겨간다.
     이관 기간에는 둘 다 면제한다.
@@ -195,6 +196,8 @@ def aim_source_ids() -> set:
         url = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1/aims"
         rows = _fetch_paged(url, {"select": "id,status,source_ids", "order": "id.asc"})
     except Exception as e:
+        if strict:
+            raise
         log_skip = str(e)[:80]
         print(f"  (aims 조회 생략: {log_skip})")
         return set()
