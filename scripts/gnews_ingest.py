@@ -227,6 +227,13 @@ QUERIES = [
     ("교차정체성", "정체성·한국성우",  "성우",                          "ko",    "KR", "KR:ko"),
     ("자본",       "자본·지분",     "엔터 지분 투자",                   "ko",    "KR", "KR:ko"),
     ("자본",       "자본·전속",     "기획사 계약",                      "ko",    "KR", "KR:ko"),
+    # 나라를 넘는 신호 (2026-12-29 · 우진님). 사우디 국부펀드의 투자는 사우디가 아니라 투자받는 나라 매체가 쓴다. 고른 표와 되돌림 = 정본 md 「2026-12-29 나라를 넘는 신호」
+    ("자본", "자본·사우디게임", "PIF gaming", "en-US", "US", "US:en"),        # 76
+    ("자본", "자본·사우디스포츠", "PIF sports", "en-US", "US", "US:en"),        # 29
+    ("자본", "자본·사우디일본", "サウジ ゲーム", "ja", "JP", "JP:ja"),        # 30
+    ("자본", "자본·사우디한국", "사우디 게임", "ko", "KR", "KR:ko"),        # 14
+    ("자본", "자본·사우디중국", "沙特 游戏", "zh-CN", "CN", "CN:zh-Hans"),        # 20
+    ("교차산업", "횡단·공연관광", "concert tourism", "en-SG", "SG", "SG:en"),        # 68
     ("기존",       "행위자·카카오엔터", "카카오엔터테인먼트",            "ko",    "KR", "KR:ko"),
     ("기존",       "행위자·CJ ENM", "CJ ENM",                        "ko",    "KR", "KR:ko"),
     ("기존",       "행위자·네이버웹툰", "네이버웹툰",                    "ko",    "KR", "KR:ko"),
@@ -342,11 +349,26 @@ title_ko: 제목을 자연스러운 한국어로(한국어면 그대로). 제품
 country: region으로 고른 시장이 **한 나라**면 그 나라의 ISO 3166 두 글자 코드(JP·CN·TH·ID·VN·PH·US·GB·FR·DE·ES·SA·AE·MX·BR 등).
   여러 나라에 걸치거나 알 수 없으면 빈 문자열. 매체 국적이 아니라 기사가 다루는 시장이다.
 
-제목: {title}
+{extra}제목: {title}
 출처: {source}
 
 {names_rule}
 {{"is_entertainment": true, "is_person": false, "title_ko": "...", "region": "...", "country": "..", "names": "..."}}"""
+
+
+# 이 검색어로 들어온 기사에만 붙이는 기준 (2026-12-29 · 우진님 「사우디 펀드」 · 「concert tourism」). 이름 머리로 고른다.
+# 왜 GATE 본문을 안 고쳤나 - 본문에 넣고 제목 108개를 읽혀 보니(하이쿠 · 한 번) 국부펀드 스포츠 투자가 8건 중 1 -> 8로 살았지만
+# 무관한 기사 60건의 통과도 33 -> 19로 줄었다. 우연인지 못 갈라 다른 질의에는 안 닿게 했다.
+QUERY_RULES = {
+    "자본·사우디": "**이 기사에 더하는 기준** - 국부펀드 · 투자사 · 기업이 음악 · 영상 · 게임 · 공연 · 스포츠의 회사, 리그, 구단, IP를 사거나 팔거나 합치거나\n"
+                   "투자를 끊으면 생산의 자본이 바뀐 것이라 true다. 경기 결과 · 선수 이적 · 감독 소식, 엔터와 무관한 산업의 투자는 false다.\n\n",
+    "횡단·공연관광": "**이 기사에 더하는 기준** - 공연을 보러 가는 팬의 이동과 지출이 도시나 나라의 관광 · 소비를 바꾸거나, 정부 · 여행사 · 공연장이 그 수요를 노려\n"
+                     "움직이면 소비와 유통이 바뀐 것이라 true다. 공연 일정 · 예매 · 출연진 고지는 false다.\n\n",
+}
+
+
+def query_rule(name: str) -> str:
+    return next((v for k, v in QUERY_RULES.items() if (name or "").startswith(k)), "")
 
 
 # 판정 보류 표식 (2026-09-10). classify_failed(판정하려다 실패)와 다르다.
@@ -372,7 +394,7 @@ GATE_WORKERS = 8
 GATE_KEYS = {"is_entertainment": "bool", "is_person": "bool", "title_ko": "str",
              "region": "enum", "names": "str", "country": "str"}
 
-def classify(client, title: str, source: str) -> dict:
+def classify(client, title: str, source: str, query: str = "") -> dict:
     msg = client.messages.create(
         model="claude-haiku-5-5", output_config={"effort": "medium"},
         max_tokens=3000,  # thinking도 이 상한에 든다
@@ -381,7 +403,7 @@ def classify(client, title: str, source: str) -> dict:
         # 떨어졌다. 같은 사고를 09-06에 app.py·classify_tense.py에서 고쳤는데
         # 이 파일만 다른 저장소라 빠져 있었다.
         messages=[{"role": "user", "content": GATE.format(
-            title=title, source=source, region_guide=REGION_GUIDE,
+            title=title, source=source, extra=query_rule(query), region_guide=REGION_GUIDE,
             names_rule=NAMES_RULE)}],
     )
     return parse_obj(answer_text(msg), GATE_KEYS)
@@ -449,6 +471,16 @@ def _selftest() -> int:
     cases = [("묶음마다 url 중복을 건너뛰라고 보낸다", asked, [("url", True)] * 3),
              ("이미 있는 한 건만 빠지고 나머지는 저장된다", (len(new), skipped), (149, 1)),
              ("실패한 묶음은 저장 못 한 수로 센다", lost, 100)]
+    sent = []
+
+    def create(**k):
+        sent.append(k["messages"][0]["content"])
+        return N(content=[N(type="text", text='{"is_entertainment": true}')])
+    fake_client = N(messages=N(create=create))
+    for q in ("자본·사우디스포츠", "횡단·공연관광", "신흥·사우디", ""):
+        classify(fake_client, "제목", "매체", q)
+    cases += [("더하는 기준은 그 검색어에만 붙는다", ["더하는 기준" in x for x in sent], [True, True, False, False]),
+              ("기준이 붙는 검색어가 목록에 있다", [any(q[1].startswith(k) for q in QUERIES) for k in QUERY_RULES], [True] * len(QUERY_RULES))]
     bad = [c for c in cases if c[1] != c[2]]
     for name, got, want in bad:
         print("FAIL %s - 받은 것 %r · 기대 %r" % (name, got, want))
@@ -541,7 +573,7 @@ def main() -> int:
         def _one(i_x):
             i, x = i_x
             try:
-                return i, classify(client, x["title"], x.get("source") or "")
+                return i, classify(client, x["title"], x.get("source") or "", x.get("query_name") or "")
             except Exception as e:  # 예외도 결과로 돌려 아래 반복문이 같은 자리에서 처리한다
                 return i, e
 

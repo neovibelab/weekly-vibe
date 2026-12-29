@@ -122,7 +122,8 @@ def main() -> int:
     for i, it in enumerate(items, 1):
         title = it.get("title") or ""
         try:
-            d = classify(client, title, it.get("source") or "")
+            qn = next((t[2:] for t in (it.get("tags") or []) if str(t).startswith("q:")), "")
+            d = classify(client, title, it.get("source") or "", qn)
             consec = 0
         except Exception as e:
             failed += 1
@@ -147,7 +148,6 @@ def main() -> int:
             fields["region"] = reg
         # 사람 표시 (2026-10-13) - 보류 중 수집분도 재판정 때 @nvl.seoul 「사람」 후보 표시를 받는다.
         ip = d.get("is_person") is True or str(d.get("is_person")).lower() == "true"
-        qn = next((t[2:] for t in (it.get("tags") or []) if str(t).startswith("q:")), "")
         if ie and ip and person_lang_ok(hl_of_query(qn)):
             tags = list(it.get("tags") or [])
             if "person" not in tags:
