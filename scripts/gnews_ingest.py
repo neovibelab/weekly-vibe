@@ -343,6 +343,8 @@ false = 회사가 주어인 발표(인물이 대변인일 뿐) · 신보 · 컴�
 title_ko: 제목을 자연스러운 한국어로(한국어면 그대로). 제품·서비스·회사·플랫폼 이름은 **원문 표기 그대로** 둔다(Lyria·Suno·Gemini·TuneCore를 음역하지 않는다). 일본어·중국어 고유 개념어는 **음차(원문)** 형태로 쓴다(오시카츠(推し活) · 구쯔경제(谷子经济) · 마이크로 숏드라마(微短剧)). 같은 대상을 매번 같은 표기로 쓴다 - 표기가 흔들리면 같은 사건이 안 묶인다.
 **가운데 줄표를 쓰지 않는다** - 쉼표나 하이픈으로.
 스페인어 제목의 EU · EE.UU. · EEUU는 미국(Estados Unidos)이고 유럽연합은 UE다. title_ko에 미국으로 옮기고 region과 country도 미국으로 정한다. 영어 등 다른 언어 제목의 EU는 유럽연합이다.
+뜻을 바꾸지 않는다 - 중국어 贺岁档은 연말연시 극장가이고 설(春节)이 아니다 · 元旦은 1월 1일이다 · 중국 기사의 元은 위안이고 싱가포르 매체의 元은 싱가포르달러다 ·
+일본어 配信은 공개, 음원 공개, 생방송이고 배신이 아니다 · 推し는 최애이고 추천이 아니다 · 영어 affiliate는 제휴다. 하겠다는 일(예정, 추진, 결정)을 한 일로 옮기지 않는다.
 
 {region_guide}  예 - 나이지리아 아프로비츠 레이블 계약 기사는 africa-ssa.
   스웨덴 레이블 인수 기사는 europe. IFPI 세계 음반시장 연간 집계는 multinational.
@@ -391,6 +393,17 @@ def _is_usage_limit(exc) -> bool:
 # nvl-vibe-radar와 쌍둥이라 한쪽만 고치면 어긋난다. 문자열이면 기존 기계가 그대로 쓴다.
 # 엔터 게이트 동시 호출 수 (2026-12-04). 위 반복문 머리 주석이 경위다.
 GATE_WORKERS = 8
+
+# 번역이 뜻을 바꾼 말 - 원제에 그 말이 있을 때만 바로잡는다 (2026-12-30 · 우진님 「문제 있는 부분을 다 찾아서 고쳐봐」).
+# 왜 - 贺岁档(11월 말~12월 말)을 설로, 配信(공개)을 배신으로 옮긴 제목이 12월에만 백 건이 넘었고, 바이브와 사례가 그 제목으로 쓰였다.
+# 안 보는 것 - 원제에 春节이 같이 있으면 설이 맞을 수 있어 그대로 둔다. 숫자 단위와 나라는 지시문이 맡는다.
+def fix_known(title: str, ko: str) -> str:
+    if re.search(r"贺岁|賀歲", title) and not re.search(r"春节|春節", title):
+        ko = re.sub(r"(?:설날|설 연휴|춘제 연휴|춘절 연휴|춘제|춘절)(?![가-힣]*의상)|(?<![가-힣])설(?= (?:영화|극장|시즌|흥행|대목))", "연말연시", ko)
+    if "配信" in title and "裏切" not in title:
+        ko = ko.replace("배신을", "공개를").replace("배신 개시", "공개 시작").replace("배신", "공개")
+    return ko
+
 
 GATE_KEYS = {"is_entertainment": "bool", "is_person": "bool", "title_ko": "str",
              "region": "enum", "names": "str", "country": "str"}
@@ -482,6 +495,10 @@ def _selftest() -> int:
         classify(fake_client, "제목", "매체", q)
     cases += [("더하는 기준은 그 검색어에만 붙는다", ["더하는 기준" in x for x in sent], [True, True, False, False]),
               ("기준이 붙는 검색어가 목록에 있다", [any(q[1].startswith(k) for q in QUERIES) for k in QUERY_RULES], [True] * len(QUERY_RULES))]
+    cases += [("贺岁档은 연말연시로 바로잡는다", fix_known("2026年贺岁档票房破15亿", "2026년 설 연휴 흥행 15억 위안 돌파"), "2026년 연말연시 흥행 15억 위안 돌파"),
+              ("설 소식은 그대로 둔다", (fix_known("春节档新片", "춘절 신작"), fix_known("贺岁档到春节档", "설날까지")), ("춘절 신작", "설날까지")),
+              ("配信은 공개로 바로잡는다", fix_known("BUMPで独占配信開始", "BUMP에서 독점 배신 개시"), "BUMP에서 독점 공개 시작"),
+              ("진짜 배신과 소설은 안 건드린다", (fix_known("信頼と裏切り、配信中", "신뢰와 배신"), fix_known("贺岁科幻片", "과학소설 영화")), ("신뢰와 배신", "과학소설 영화"))]
     bad = [c for c in cases if c[1] != c[2]]
     for name, got, want in bad:
         print("FAIL %s - 받은 것 %r · 기대 %r" % (name, got, want))
@@ -594,7 +611,7 @@ def main() -> int:
                     raise RuntimeError("판정 결과 없음")
                 ie = d.get("is_entertainment")
                 ip = d.get("is_person") is True or str(d.get("is_person")).lower() == "true"
-                tko = (d.get("title_ko") or "").strip()
+                tko = fix_known(x["title"], (d.get("title_ko") or "").strip())
                 reg = (d.get("region") or "").strip()
                 # 나라 코드 (2026-12-01 · 웹서비스의 도시 탭 재료). 표에 칸을 안 만들고 tags에
                 # `c:JP` 꼴로 싣는다 - 칸이 없을 때 적재가 통째로 거부되는 순서 사고를 피한다.
