@@ -36,7 +36,8 @@ import sys
 import requests
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gnews_ingest import GATE_DEFERRED, REGION_GUIDE, VALID_REGIONS, classify, hl_of_query, person_lang_ok  # noqa: E402
+import title_check
+from gnews_ingest import fix_known, GATE_DEFERRED, REGION_GUIDE, VALID_REGIONS, classify, hl_of_query, person_lang_ok  # noqa: E402
 
 # stdout 재래핑은 main()에서만 한다 - gnews_ingest가 import 시점에 이미 감싸므로
 # 여기서 또 감싸면 앞 래퍼가 닫혀 I/O 오류가 난다(classify_tense가 같은 이유로 그렇게 한다).
@@ -135,7 +136,7 @@ def main() -> int:
             continue
 
         ie = bool(d.get("is_entertainment"))
-        tko = (d.get("title_ko") or "").strip()
+        tko = fix_known(title, (d.get("title_ko") or "").strip())
         reg = (d.get("region") or "").strip()
         fields = {
             "is_entertainment": ie,
@@ -152,6 +153,17 @@ def main() -> int:
             tags = list(it.get("tags") or [])
             if "person" not in tags:
                 fields["tags"] = tags + ["person"]
+        # 나라 태그와 제목 확인 (2026-12-30) - 보류됐던 기사도 처음 들어온 기사와 같은 확인을 거친다
+        land = (d.get("country") or "").strip().upper()
+        if ie:
+            tags = [g for g in fields.get("tags") or it.get("tags") or [] if not str(g).startswith("c:")]
+            row = {**fields, "title": fields.get("title") or title, "source": it.get("source"), "_raw": title,
+                   "tags": tags + (["c:" + land] if len(land) == 2 and land.isascii() and land.isalpha() else [])}
+            title_check.apply(client, [row])
+            row.pop("source", None)
+            if not row.get("notes"):
+                row.pop("notes", None)
+            fields = row
 
         if ie:
             passed += 1

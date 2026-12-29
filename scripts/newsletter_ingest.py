@@ -29,6 +29,7 @@ from urllib.parse import quote, urlparse, urlunparse
 
 import requests
 
+import title_check
 from llm_json import answer_text, parse_obj
 from name_gate import NAMES_RULE, name_tags
 
@@ -461,6 +462,7 @@ def build_row(msg, name: str, region_hint: str, broad: bool, seen: set[str], num
         "status": "filtered_out" if (failed or not is_ent or is_gos or is_pro) else "pending",
         "filter_verdict": ("classify_failed" if failed else "non_ent" if not is_ent else "gossip" if is_gos else "promo" if is_pro else "pass"),
         "total_score": 0,
+        "_raw": subject,
     }
 
 
@@ -601,6 +603,7 @@ def main() -> int:
     except Exception:
         pass
 
+    title_check.apply(title_check.maker(), rows, land=False)   # 옮긴 제목을 원제와 맞춰 본다 (2026-12-30)
     log.info("수집 %d건 (allowlist %d발신자, 최근 %d일)", len(rows), len(sources), LOOKBACK_DAYS)
     if dry:
         print(json.dumps(rows, ensure_ascii=False, indent=2))

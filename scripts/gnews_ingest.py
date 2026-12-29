@@ -39,6 +39,7 @@ import uuid
 
 import requests
 
+import title_check
 from llm_json import answer_text, parse_obj
 from name_gate import NAMES_RULE, NAME_STOP, name_tags  # noqa: F401 - NAME_STOP은 외부 참조 호환
 
@@ -653,7 +654,10 @@ def main() -> int:
             "status": "pending" if is_ent else "filtered_out",
             "filter_verdict": ("pass" if is_ent else (GATE_DEFERRED if (deferred and ie is None) else ("non_ent" if ie is not None else "classify_failed"))),
             "total_score": 0,
+            "_raw": x["title"],   # 아래 제목 확인이 읽고 걷는다
         })
+    # 옮긴 제목과 나라를 원제와 맞춰 본다 (2026-12-30 · title_check.py 머리)
+    title_check.apply(None if deferred else client, rows)
 
     failed = sum(1 for r in rows if r["filter_verdict"] == "classify_failed")
     print("게이트 통과 %d / %d건 (분류 실패 %d · region gl 폴백 %d)"
