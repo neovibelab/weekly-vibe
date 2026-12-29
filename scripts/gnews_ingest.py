@@ -194,7 +194,6 @@ QUERIES = [
     ("기존",       "진출·미국음악마케팅", "music marketing",                "en-US", "US", "US:en"),        # 46
     ("기존",       "진출·미국케이팝마케팅", "K-pop marketing",              "en-US", "US", "US:en"),        # 10
     ("기존",       "진출·미국엔터마케팅", "entertainment marketing",       "en-US", "US", "US:en"),        # 38
-    ("기존",       "진출·일본음악",   "海外展開 音楽",                    "ja",    "JP", "JP:ja"),        # 5
     ("기존",       "진출·일본엔터",   "エンタメ 海外展開",                "ja",    "JP", "JP:ja"),        # 8
     ("기존",       "진출·중국엔터마케팅", "娱乐 营销",                     "zh-CN", "CN", "CN:zh-Hans"),   # 5
     ("교차산업",   "결합·미국케이팝", "K-pop collaboration",             "en-US", "US", "US:en"),        # 24
@@ -202,7 +201,6 @@ QUERIES = [
     ("교차산업",   "결합·일본캐릭터", "キャラクター コラボ",              "ja",    "JP", "JP:ja"),        # 25
     ("교차산업",   "결합·중국IP",     "IP 联名",                          "zh-CN", "CN", "CN:zh-Hans"),   # 23
     ("교차정체성", "소비자·미국팬지출", "fan spending",                   "en-US", "US", "US:en"),        # 21
-    ("교차정체성", "소비자·미국음악", "music consumers",                 "en-US", "US", "US:en"),        # 10
     ("교차정체성", "소비자·일본오시카츠", "推し活 調査",                  "ja",    "JP", "JP:ja"),        # 26
     ("교차정체성", "소비자·중국공연", "演唱会 消费",                      "zh-CN", "CN", "CN:zh-Hans"),   # 42
     ("IP",         "경쟁·중국IP출해", "IP 出海",                          "zh-CN", "CN", "CN:zh-Hans"),   # 49
