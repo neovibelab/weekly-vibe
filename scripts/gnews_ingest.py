@@ -249,6 +249,11 @@ QUERIES = [
     ("기존",       "숨은·인니펑크",   "band punk",                      "id",    "ID", "ID:id"),        # 37
     ("기존",       "숨은·미국DIY",    "DIY music scene",                "en-US", "US", "US:en"),        # 35
     ("교차정체성", "숨은·미국독립팬", "independent artist fans",        "en-US", "US", "US:en"),        # 55
+    # 베트남 매체 (2026-12-30 · 우진님 「Vietnam.vn을 다른 베트남 매체 몇 개로 교체하는 건?」). Vietnam.vn이 옮겨 싣던 원래 매체에서 바로 받는다(DROP_SOURCES).
+    # 매체만 묶으면 가십이 절반이 넘어 제목에 산업 낱말이 든 것만 받는다. 재 본 표와 되돌림 = 정본 md 「2026-12-30 베트남 매체」. 괄호 = 사흘 수확. when:7d - 없으면 옛 기사가 피드 100건을 채워 최근 것이 밀린다.
+    ("기존",       "매체·베트남",     '(intitle:"nhạc Việt" OR intitle:Vpop OR intitle:concert OR intitle:"ca sĩ AI" OR intitle:"phim AI" OR intitle:"bản quyền" OR intitle:"công nghiệp văn hóa") '
+                                      '(site:kenh14.vn OR site:tuoitre.vn OR site:thanhnien.vn OR site:vnexpress.net OR site:znews.vn) when:7d', "vi", "VN", "VN:vi"),
+    ("기존",       "신흥·베트남시장", '"thị trường âm nhạc" when:7d',    "vi",    "VN", "VN:vi"),        # 8
 ]
 
 # 폴백 전용 (2026-09-10). 원래는 이 표가 region을 정했는데, 구글 뉴스 에디션(gl)은
@@ -287,6 +292,15 @@ REGION_GUIDE = (
     "multinational을 모르겠다는 뜻으로 쓰지 않는다. 이 칸이 잔여 범주가 되면 "
     "지역 축이 무의미해진다.\n"
 )
+
+
+# 안 받는 매체 (2026-12-30 우진님). Vietnam.vn은 다른 매체의 기사를 스무 언어로 옮겨 싣는다 - 12-10부터 186건 가운데 베트남어 검색에 걸린 것은 22건이고
+# 나머지는 아랍어 · 독일어 · 일본어 · 한국어 검색에 섞여 그 나라 소식처럼 들어왔다. 옮긴 말이 틀리고 나라도 알 수 없어 원래 매체에서 받는다
+DROP_SOURCES = {"vietnam.vn"}
+
+
+def dropped(x: dict) -> bool:
+    return (x.get("source") or "").strip().lower() in DROP_SOURCES
 
 
 def strip_tags(s: str) -> str:
@@ -500,6 +514,8 @@ def _selftest() -> int:
               ("설 소식은 그대로 둔다", (fix_known("春节档新片", "춘절 신작"), fix_known("贺岁档到春节档", "설날까지")), ("춘절 신작", "설날까지")),
               ("配信은 공개로 바로잡는다", fix_known("BUMPで独占配信開始", "BUMP에서 독점 배신 개시"), "BUMP에서 독점 공개 시작"),
               ("진짜 배신과 소설은 안 건드린다", (fix_known("信頼と裏切り、配信中", "신뢰와 배신"), fix_known("贺岁科幻片", "과학소설 영화")), ("신뢰와 배신", "과학소설 영화"))]
+    cases += [("옮겨 싣기만 하는 매체는 안 받는다", [dropped({"source": s}) for s in ("Vietnam.vn", "vietnam.vn ", "Thanh Niên", "VnExpress", None)], [True, True, False, False, False]),
+              ("검색어 이름이 안 겹친다", len({q[1] for q in QUERIES}), len(QUERIES))]
     bad = [c for c in cases if c[1] != c[2]]
     for name, got, want in bad:
         print("FAIL %s - 받은 것 %r · 기대 %r" % (name, got, want))
@@ -540,7 +556,7 @@ def main() -> int:
             if not d or d < cutoff:
                 continue
             u = x.get("link") or ""
-            if not u or u in seen:
+            if not u or u in seen or dropped(x):
                 continue
             seen.add(u)
             x["factor_hint"] = factor
