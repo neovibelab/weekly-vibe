@@ -251,8 +251,10 @@ QUERIES = [
     ("교차정체성", "숨은·미국독립팬", "independent artist fans",        "en-US", "US", "US:en"),        # 55
     # 베트남 매체 (2026-12-30 · 우진님 「Vietnam.vn을 다른 베트남 매체 몇 개로 교체하는 건?」). Vietnam.vn이 옮겨 싣던 원래 매체에서 바로 받는다(DROP_SOURCES).
     # 매체만 묶으면 가십이 절반이 넘어 제목에 산업 낱말이 든 것만 받는다. 재 본 표와 되돌림 = 정본 md 「2026-12-30 베트남 매체」. 괄호 = 사흘 수확. when:7d - 없으면 옛 기사가 피드 100건을 채워 최근 것이 밀린다.
-    ("기존",       "매체·베트남",     '(intitle:"nhạc Việt" OR intitle:Vpop OR intitle:concert OR intitle:"ca sĩ AI" OR intitle:"phim AI" OR intitle:"bản quyền" OR intitle:"công nghiệp văn hóa") '
-                                      '(site:kenh14.vn OR site:tuoitre.vn OR site:thanhnien.vn OR site:vnexpress.net OR site:znews.vn) when:7d', "vi", "VN", "VN:vi"),
+    # 셋으로 나눈 까닭 - 한 줄에 다 묶으면 구글이 when:을 무시하고 옛 기사 100건을 준다(사흘 3건, 나누면 11건).
+    ("테크", "매체·베트남AI", 'intitle:AI (intitle:nhạc OR intitle:"ca sĩ" OR intitle:phim) (site:kenh14.vn OR site:tuoitre.vn OR site:thanhnien.vn OR site:vnexpress.net OR site:znews.vn) when:7d', "vi", "VN", "VN:vi"),        # 6
+    ("기존", "매체·베트남음악", '(intitle:"nhạc Việt" OR intitle:Vpop OR intitle:concert) (site:kenh14.vn OR site:tuoitre.vn OR site:thanhnien.vn OR site:vnexpress.net OR site:znews.vn) when:7d', "vi", "VN", "VN:vi"),        # 5
+    ("정책", "매체·베트남산업", '(intitle:"công nghiệp văn hóa" OR intitle:"bản quyền" OR intitle:"thị trường nhạc") (site:kenh14.vn OR site:tuoitre.vn OR site:thanhnien.vn OR site:vnexpress.net OR site:znews.vn) when:7d', "vi", "VN", "VN:vi"),        # 2
     ("기존",       "신흥·베트남시장", '"thị trường âm nhạc" when:7d',    "vi",    "VN", "VN:vi"),        # 8
 ]
 
