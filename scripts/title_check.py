@@ -124,15 +124,37 @@ title - 옮긴 제목이 맞으면 빈 문자열, 틀렸으면 고친 제목. �
 country - 일이 일어난 나라, 또는 숫자를 센 나라의 두 글자 코드. 제목이 쓰인 언어나 매체가 있는 나라가 답이 아닐 때가 많다.
 - 제목에 나온 사람, 회사, 기관, 장소가 어느 나라 것인지부터 본다. 영국 BBC 소식을 독일 매체가 전하면 GB, 미국 배우 이야기를 영국 신문이 전하면 US, 독일 크리스마스 마켓 이야기를 홍콩이나 일본 매체가 전하면 DE다.
 - 회사가 다른 나라에 진출하거나 다른 나라에서 공연한 일이면 그 일이 벌어진 나라다.
-- 제목에 그런 단서가 없고 그 나라 안의 이야기로 읽히면 매체의 나라를 적는다.
-- 어느 한 나라의 일이 아니거나(세계 시장, 여러 나라) 정말 알 수 없으면 "?"를 적는다.
+- 제목에 그런 단서가 없고 매체가 자기 나라 말로 자기 나라 안의 이야기를 하는 것으로 읽히면 매체의 나라를 적는다.
+- 어느 한 나라의 일이 아니거나(세계 시장, 여러 나라, 「AI 가수가 시장을 흔든다」처럼 어디에나 맞는 말) 알 수 없으면 "?"를 적는다. 짐작으로 채우지 않는다.
 
-items의 칸 - i: 줄 번호 · title · country · why: 제목을 고쳤을 때만 무엇이 틀렸나 한 마디, 아니면 빈 문자열
+basis - country를 무엇으로 정했나. 제목에 나온 사람, 회사, 기관, 장소, 통화로 정했으면 "title", 매체를 보고 정했으면 "outlet", "?"면 "none".
+lang - 원래 제목이 쓰인 언어의 두 글자 코드(de, vi, zh, en).
+
+items의 칸 - i: 줄 번호 · title · country · basis · lang · why: 제목을 고쳤을 때만 무엇이 틀렸나 한 마디, 아니면 빈 문자열
 
 {lines}"""
 SCHEMA = {"type": "object", "properties": {"items": {"type": "array", "items": {
-    "type": "object", "properties": {"i": {"type": "integer"}, "title": {"type": "string"}, "country": {"type": "string"}, "why": {"type": "string"}},
-    "required": ["i", "title", "country", "why"], "additionalProperties": False}}}, "required": ["items"], "additionalProperties": False}
+    "type": "object", "properties": {"i": {"type": "integer"}, "title": {"type": "string"}, "country": {"type": "string"},
+                                     "basis": {"type": "string", "enum": ["title", "outlet", "none"]}, "lang": {"type": "string"}, "why": {"type": "string"}},
+    "required": ["i", "title", "country", "basis", "lang", "why"], "additionalProperties": False}}}, "required": ["items"], "additionalProperties": False}
+
+
+# 매체의 나라를 일이 일어난 나라로 쳐도 되나 (2026-12-30 우진님 「독일어 AI 가수 기사 나라 바뀌는 것 어떻게 방지할 수 있나」).
+# 세계 소식을 여러 언어로 옮겨 싣는 매체는 매체의 나라가 아무것도 말해 주지 않는다 - Vietnam.vn의 같은 AI 가수 기사가 언어마다 베트남, 독일, 빈칸으로 갈렸다
+RELAY = {"vietnam.vn": "VN", "karlobag.eu": "HR"}   # 매체 → 그 매체의 나라
+# 언어 → 그 말로 자기 나라 소식을 내는 나라. 여기 없는 언어(영어 등 여러 나라가 쓰는 말)는 언어로 안 거른다
+LOCAL = {"de": "DE AT CH", "vi": "VN", "ja": "JP", "ko": "KR", "th": "TH", "id": "ID", "ms": "MY SG", "zh": "CN HK TW MO SG MY", "it": "IT CH", "nl": "NL BE", "sv": "SE", "da": "DK", "no": "NO", "fi": "FI",
+         "pl": "PL", "tr": "TR", "hi": "IN", "pt": "BR PT AO MZ", "fr": "FR BE CH CA LU SN CI CM MA DZ TN", "es": "ES MX AR CO CL PE EC VE UY PY BO CR PA GT HN SV NI DO CU PR US",
+         "ar": "SA AE EG QA KW BH OM JO LB IQ MA DZ TN LY SY YE PS SD"}
+
+
+def relayed(source: str) -> bool:
+    return (source or "").strip().lower() in RELAY
+
+
+def outlet_ok(source: str, lang: str, land: str) -> bool:
+    """매체를 보고 적은 나라를 믿을 수 있나. 옮겨 싣는 매체가 아니고, 제목의 언어가 그 나라 말이라야 한다."""
+    return not relayed(source) and land in LOCAL.get((lang or "").strip().lower()[:2], land).split()
 
 
 def line(i: int, r: dict) -> str:
@@ -148,6 +170,12 @@ def take(r: dict, got: dict | None) -> dict:
         if new and new != ko and len(off(r["title"], new)) <= len(off(r["title"], ko)):
             ko, why = new, got.get("why") or ""
         c = {"UK": "GB"}.get(c, c)
+        if got.get("basis") == "outlet" and not outlet_ok(r["source"], got.get("lang") or "", c):
+            c = "?"
+        # 옮겨 싣는 매체의 기사는 앞 나라가 그 매체의 나라나 제목 언어의 나라면 짐작한 것이다 - 모르면 비운다(틀린 나라보다 빈칸이 낫다)
+        home = [RELAY.get((r["source"] or "").strip().lower(), "")] + LOCAL.get((got.get("lang") or "").strip().lower()[:2], "").split()
+        if land and relayed(r["source"]) and land in home and not re.fullmatch(r"[A-Z]{2}", c):
+            land, why = "", why or f"나라 {r['country']} → 빈칸(제목으로 알 수 없다)"
         # 모른다("?")고 하면 앞 나라를 둔다. 한국으로도 안 바꾼다 - 레이더는 국내 소식을 빼므로 한국 회사가 해외에서 한 일
         # (카카오와 픽코마, YG와 텐센트)이 통째로 사라진다. 국내 소식인지는 앞 판정이 가른다
         if c not in (land, "KR") and re.fullmatch(r"[A-Z]{2}", c):
@@ -207,7 +235,7 @@ def apply(client, rows: list, land: bool = True) -> int:
         r["title"] = got["ko"][:500]
         if new != old:
             r["tags"] = [g for g in r.get("tags") or [] if not str(g).startswith("c:")] + (["c:" + new] if new else [])
-            r["region"] = REGION.get(new, r.get("region"))
+            r["region"] = REGION.get(new, r.get("region")) if new else "multinational"   # 나라를 비우면 지역도 비운다 - 남기면 매체의 지역 탭에 그대로 선다
         if r["_raw"] != r["title"]:
             r["notes"] = "원제: " + r["_raw"][:480]
     for r in rows:
@@ -225,7 +253,9 @@ def _selftest() -> int:
             ("Ten million fans", "팬 1000만 명"), ("200万人動員", "200만 명 동원"), ("Fans bought 1.2M CDs", "팬들이 CD 120만 장을 샀다"), ("２５０万部突破", "250만 부 돌파"), ("IP 联名近2 亿GMV后", "콜라보 GMV 2억 근접")]
     bad = [("Los ingresos de las 100 mayores giras superan los 10.000 millones de dólares", "100대 투어 수익 1조 달러 돌파"), ("票房破15亿", "흥행 150억 위안 돌파"), ("Rs 200 crore", "200억 루피"), ("1.2M CDs", "CD 12만 장"), ("１４０億回再生企業も", "1400억 회 재생 기업도")]
     r = {"title": bad[0][0], "ko": bad[0][1], "source": "IndustriaMusical", "country": "ES"}
-    say = lambda t, c="": {"i": 0, "title": t, "country": c, "why": "단위"}
+    say = lambda t, c="", b="title", g="": {"i": 0, "title": t, "country": c, "basis": b, "lang": g, "why": "단위"}
+    vn = {"title": "KI-Sänger mischen den Markt auf", "ko": "AI 가수들이 시장을 흔든다", "source": "Vietnam.vn", "country": "DE"}
+    land_of = lambda row, *a: take(row, say("", *a))["country"]
 
     def client(text):
         return N(messages=N(create=lambda **k: N(content=[N(type="text", text=text)])))
@@ -239,12 +269,19 @@ def _selftest() -> int:
              ("못 물었는데 큰 수가 다르면 원제를 싣는다", review(N(messages=N(create=dead)), [r])[0]["ko"], r["title"]),
              ("못 물었고 수가 맞으면 그대로 둔다", review(None, [{**r, "ko": good[0][1]}])[0], {"ko": good[0][1], "country": "ES", "why": ""}),
              ("모른다거나 나라 꼴이 아니거나 한국이면 앞 나라를 둔다", [take(r, say(good[0][1], c))["country"] for c in ("스페인", "?", "", "KR")], ["ES"] * 4),
+             ("옮겨 싣는 매체는 매체의 나라도 언어의 나라도 안 적는다", [land_of(vn, "VN", "outlet", "de"), land_of(vn, "?", "none", "de"), land_of({**vn, "country": "VN"}, "VN", "outlet", "vi")], ["", "", ""]),
+             ("짐작이 아닌 앞 나라는 안 비운다", land_of({**vn, "country": "US"}, "?", "none", "de"), "US"),
+             ("옮겨 싣는 매체라도 제목에 단서가 있으면 그 나라다", land_of(vn, "US", "title", "de"), "US"),
+             ("매체의 나라는 제목의 언어가 그 나라 말일 때만 받는다", [land_of({**vn, "source": "x", "country": "GB"}, *a) for a in (("VN", "outlet", "de"), ("DE", "outlet", "de"), ("SG", "outlet", "en"), ("CN", "outlet", "zh-CN"))], ["GB", "DE", "SG", "CN"]),
              ("앞 나라를 모델에게 안 보인다", "ES" in line(0, r), False),
              ("답이 제 줄에 붙는다", [x["country"] for x in review(client(json.dumps({"items": [{"i": 1, "title": "둘", "country": "GB", "why": "BBC"}]})), [{"title": "a", "ko": "하나", "source": "", "country": "DE"}, {"title": "b", "ko": "둘", "source": "", "country": "DE"}])], ["DE", "GB"])]
     rows = [{"_raw": "BBC reform", "title": "BBC 개편", "source": "KarloBag", "tags": ["교차산업", "c:DE"], "region": "europe", "is_entertainment": True}, {"_raw": "x", "title": "x", "tags": [], "is_entertainment": False}]
     k = apply(client(json.dumps({"items": [{"i": 0, "title": "", "country": "GB", "why": ""}]})), rows)
     cases += [("표에 넣을 줄의 나라와 지역을 고치고 원제를 남긴다", (k, rows[0]["tags"], rows[0]["notes"], "_raw" in rows[0] or "_raw" in rows[1]), (1, ["교차산업", "c:GB"], "원제: BBC reform", False)),
               ("거른 기사는 안 보고, 넣을 줄의 칸은 모두 같다", (rows[1]["notes"], rows[1]["title"]), ("", "x"))]
+    row = [{"_raw": vn["title"], "title": vn["ko"], "source": "Vietnam.vn", "tags": ["c:VN"], "region": "southeast-asia", "is_entertainment": True}]
+    apply(client(json.dumps({"items": [say("", "VN", "outlet", "de")]})), row)
+    cases.append(("나라를 비우면 지역도 비운다", (row[0]["tags"], row[0]["region"]), ([], "multinational")))
     n = 0
     for name, got, want in cases:
         if got != want:
