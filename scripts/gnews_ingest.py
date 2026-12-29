@@ -92,12 +92,10 @@ QUERIES = [
     ("자본",       "자본·영어",     "music catalog",                    "en-US", "US", "US:en"),
     ("자본",       "자본·일본",     "音楽 買収",                        "ja",    "JP", "JP:ja"),
     ("정책",       "정책·중국",     "音乐 版权",                        "zh-CN", "CN", "CN:zh-Hans"),
-    ("IP",         "IP·중국",       "文创 IP",                          "zh-CN", "CN", "CN:zh-Hans"),
     ("포맷",       "포맷·중국",     "微短剧",                           "zh-CN", "CN", "CN:zh-Hans"),
     ("자본",       "자본·중국",     "音乐 融资",                        "zh-CN", "CN", "CN:zh-Hans"),
     ("정책",       "정책·한국",     "음악 저작권 정책",                 "ko",    "KR", "KR:ko"),
     ("테크",       "테크·한국",     "AI 음악",                          "ko",    "KR", "KR:ko"),
-    ("교차산업",   "교차·한국",     "웹툰 IP",                          "ko",    "KR", "KR:ko"),
     ("교차정체성", "정체성·한국",   "팬덤 경제",                        "ko",    "KR", "KR:ko"),
     ("정책",       "정책·영어",     "music copyright policy regulation","en-US", "US", "US:en"),
     ("정책",       "정책·일본",     "音楽 著作権 政策",                 "ja",    "JP", "JP:ja"),
@@ -142,9 +140,6 @@ QUERIES = [
     # 소비 쪽으로 오는 말만 골랐다. 영어 `Gen Z`는 어느 판이든 같은 국제 기사라 안 넣었다.
     # 후보 37을 재고 여덟을 넣었다 - 뺀 것은 정본 md의 「2026-12-01 세대 축」. 괄호 = 2개월 수확.
     ("교차정체성", "세대·일본Z",     "Z世代 音楽",                      "ja",    "JP", "JP:ja"),        # 7
-    ("교차정체성", "세대·일본알파",  "α世代",                           "ja",    "JP", "JP:ja"),        # 24
-    ("교차정체성", "세대·중국Z",     "Z世代",                           "zh-CN", "CN", "CN:zh-Hans"),   # 43
-    ("교차정체성", "세대·영어알파",  "Gen Alpha",                       "en-US", "US", "US:en"),        # 16
     ("교차정체성", "세대·베트남Z",   "Gen Z âm nhạc",                   "vi",    "VN", "VN:vi"),        # 13
     ("교차정체성", "세대·인니Z",     "Gen Z musik",                     "id",    "ID", "ID:id"),        # 48
     ("교차정체성", "세대·태국Z",     "Gen Z เพลง",                       "th",    "TH", "TH:th"),        # 7
@@ -174,14 +169,10 @@ QUERIES = [
     # 엔터 전반 (2026-12-07 · 대표 「분야도 엔터 전반으로 넓혀줘」). 그때까지 질의가 음악어뿐이라 영상 · 게임 · 공연 · 웹툰 ·
     # 크리에이터 산업은 다른 질의에 우연히 걸린 것만 왔다. 이름 머리 「분야·」. 후보 31을 2개월 수확과 상위 제목 3으로 재고
     # 열일곱을 넣었다 - 뺀 것과 이유는 정본 md의 「2026-12-07 엔터 전반」. 괄호 = 2개월 수확(100은 피드 상한).
-    ("자본",       "분야·할리우드",   "Hollywood studio",                "en-US", "US", "US:en"),        # 34
-    ("기존",       "분야·미국TV",     "TV industry",                     "en-US", "US", "US:en"),        # 51
     ("기존",       "분야·영국영화",   "UK film industry",                "en-GB", "GB", "GB:en"),        # 28
     ("기존",       "분야·한국콘텐츠수출", "K콘텐츠 수출",                 "ko",    "KR", "KR:ko"),        # 81
-    ("교차산업",   "분야·미국게임",   "game studio",                     "en-US", "US", "US:en"),        # 60
     ("정책",       "분야·영국게임",   "UK games industry",               "en-GB", "GB", "GB:en"),        # 35
     ("교차산업",   "분야·중국게임",   "游戏 出海",                        "zh-CN", "CN", "CN:zh-Hans"),   # 36
-    ("교차산업",   "분야·한국게임",   "게임 산업",                        "ko",    "KR", "KR:ko"),        # 100
     ("기존",       "분야·미국공연",   "concert industry",                "en-US", "US", "US:en"),        # 22
     ("기존",       "분야·중국공연",   "演出 市场",                        "zh-CN", "CN", "CN:zh-Hans"),   # 22
     ("기존",       "분야·한국공연",   "공연 시장",                        "ko",    "KR", "KR:ko"),        # 53
@@ -236,7 +227,6 @@ QUERIES = [
     ("자본", "자본·사우디중국", "沙特 游戏", "zh-CN", "CN", "CN:zh-Hans"),        # 20
     ("교차산업", "횡단·공연관광", "concert tourism", "en-SG", "SG", "SG:en"),        # 68
     ("기존",       "행위자·카카오엔터", "카카오엔터테인먼트",            "ko",    "KR", "KR:ko"),
-    ("기존",       "행위자·CJ ENM", "CJ ENM",                        "ko",    "KR", "KR:ko"),
     ("기존",       "행위자·네이버웹툰", "네이버웹툰",                    "ko",    "KR", "KR:ko"),
     # 숨은 사례 (2026-12-29 · 우진님 「좀 더 숨어 있는 사례」). 인디 · 중소 아이돌 · 버추얼을 직접 받는 질의가 적었다.
     # 이름 머리 「숨은·」. 후보 23을 재고 아홉을 넣었다 - 뺀 것과 되돌림은 정본 md 「2026-12-29 숨은 사례」. 괄호 = 2주 수확.
@@ -298,11 +288,15 @@ REGION_GUIDE = (
 
 # 안 받는 매체 (2026-12-30 우진님). Vietnam.vn은 다른 매체의 기사를 스무 언어로 옮겨 싣는다 - 12-10부터 186건 가운데 베트남어 검색에 걸린 것은 22건이고
 # 나머지는 아랍어 · 독일어 · 일본어 · 한국어 검색에 섞여 그 나라 소식처럼 들어왔다. 옮긴 말이 틀리고 나라도 알 수 없어 원래 매체에서 받는다
-DROP_SOURCES = {"vietnam.vn"}
+# 뒤 여덟은 같은 글을 여러 언어로 찍어 내는 곳이다(2026-12-30 · 우진님 「정리하고」) - 재 본 표 = 정본 md 「2026-12-30 번역 매체와 검색어 정리」
+DROP_SOURCES = {"vietnam.vn", "karlobag.eu", "pasquale pillitteri", "meteora web", "neoteo", "quasa.io", "indexbox", "remio", "news.lavx.hu"}
+# 자기 기사를 쓰지만 여러 언어로 옮겨 내는 곳 - 원래 언어의 검색에서 걸린 것만 받는다
+ONE_LANG = {"unite.ai": "en", "mezha.net": "en", "idnfinancials": "id"}
 
 
-def dropped(x: dict) -> bool:
-    return (x.get("source") or "").strip().lower() in DROP_SOURCES
+def dropped(x: dict, hl: str = "") -> bool:
+    s = (x.get("source") or "").strip().lower()
+    return s in DROP_SOURCES or (s in ONE_LANG and hl.split("-")[0] != ONE_LANG[s])
 
 
 def strip_tags(s: str) -> str:
@@ -517,6 +511,7 @@ def _selftest() -> int:
               ("配信은 공개로 바로잡는다", fix_known("BUMPで独占配信開始", "BUMP에서 독점 배신 개시"), "BUMP에서 독점 공개 시작"),
               ("진짜 배신과 소설은 안 건드린다", (fix_known("信頼と裏切り、配信中", "신뢰와 배신"), fix_known("贺岁科幻片", "과학소설 영화")), ("신뢰와 배신", "과학소설 영화"))]
     cases += [("옮겨 싣기만 하는 매체는 안 받는다", [dropped({"source": s}) for s in ("Vietnam.vn", "vietnam.vn ", "Thanh Niên", "VnExpress", None)], [True, True, False, False, False]),
+              ("여러 언어로 내는 매체는 원래 언어만 받는다", [dropped({"source": "Unite.AI"}, h) for h in ("en-US", "ja", "zh-CN")] + [dropped({"source": "IDNFinancials"}, h) for h in ("id", "es-419")], [False, True, True, False, True]),
               ("검색어 이름이 안 겹친다", len({q[1] for q in QUERIES}), len(QUERIES))]
     bad = [c for c in cases if c[1] != c[2]]
     for name, got, want in bad:
@@ -558,7 +553,7 @@ def main() -> int:
             if not d or d < cutoff:
                 continue
             u = x.get("link") or ""
-            if not u or u in seen or dropped(x):
+            if not u or u in seen or dropped(x, hl):
                 continue
             seen.add(u)
             x["factor_hint"] = factor
