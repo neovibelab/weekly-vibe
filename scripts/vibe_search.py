@@ -839,7 +839,7 @@ def _record_failure_reason(region_name: str, exc: Exception) -> None:
     나가던 경보를 구체화(2026-06-22 — 크레딧 소진으로 중·동남아 침묵 실패 계기)."""
     msg = str(exc)
     low = msg.lower()
-    category = "credit" if (
+    category = "limit" if ("usage limit" in low or "regain access" in low) else "credit" if (
         "credit balance" in low or "too low" in low or "plans & billing" in low
         or "billing" in low or "insufficient" in low
     ) else "other"

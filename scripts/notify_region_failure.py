@@ -21,6 +21,7 @@ env:
   DRY_RUN=1                    발송 없이 본문만 출력
 """
 import os
+import re
 import sys
 
 # Windows 콘솔(cp949)에서 이모지·em-dash 출력 시 UnicodeEncodeError 방지.
@@ -63,6 +64,7 @@ def read_failure_reasons() -> list[tuple[str, str, str]]:
 def build_message(failed: list[str], reasons: list[tuple[str, str, str]] | None = None) -> tuple[str, str]:
     joined = ", ".join(failed)
     reasons = reasons or []
+    limit = next((msg for _, cat, msg in reasons if cat == "limit"), None)   # 월 사용 한도 (2026-12-29 영어권)
     is_credit = any(cat == "credit" for _, cat, _ in reasons)
     subject = f"[NVL] ⚠️ Vibe 수집 실패 — {joined}"
     if is_credit:
@@ -74,7 +76,15 @@ def build_message(failed: list[str], reasons: list[tuple[str, str, str]] | None 
         "이는 '후보 0건'(정상)이 아니라 web_search API 호출 자체가 실패한 경우입니다.",
         "해당 지역 Discord 채널은 오늘 비어 있습니다.",
     ]
-    if is_credit:
+    if limit is not None:
+        until = re.search(r"regain access on (\S+)", limit)
+        lines += [
+            "",
+            "■ 확인된 원인: Anthropic API 월 사용 한도에 닿았다" + (" - %s에 풀린다" % until.group(1) if until else ""),
+            "  → Claude 콘솔의 Limits에서 한도를 올리면 바로 풀린다. 다시 돌려도 그 전에는 실패한다.",
+            "  다음 수집이 최근 5일(중국, 동남아는 7일)을 다시 찾으므로 빠진 날은 저절로 메워진다.",
+        ]
+    elif is_credit:
         lines += [
             "",
             "■ 확인된 원인: Anthropic API 크레딧 잔액 부족 (400 invalid_request_error)",
@@ -117,10 +127,12 @@ def main() -> int:
         print("[info] 실패 지역 없음")
         return 0
 
-    _, body = build_message(failed, read_failure_reasons())
+    reasons = read_failure_reasons()
+    _, body = build_message(failed, reasons)
+    why = "월 AI 사용 한도에 닿았다" if any(c == "limit" for _, c, _ in reasons) else "크레딧 잔액이 부족하다" if any(c == "credit" for _, c, _ in reasons) else "로그 확인 요망"
     print(body)
     joined = ", ".join(failed)
-    print(f"::error title=Vibe 수집 실패::{joined} - 검색 실패로 끝났다. 로그 확인 요망")
+    print(f"::error title=Vibe 수집 실패::{joined} - 검색 실패로 끝났다. {why}")
     return 1
 
 

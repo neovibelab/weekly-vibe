@@ -18,11 +18,13 @@ classify 로직은 두 수집기에서 그대로 재사용(중복 정의 금지)
   python scripts/backfill_translate.py --scan-only            # API 호출 없이 대상만 집계
   python scripts/backfill_translate.py --dry-run [--limit N]  # 재분류만, 쓰기 없음
   python scripts/backfill_translate.py [--limit N]            # 실제 갱신
+  python scripts/backfill_translate.py --failed-days 4         # 최근 4일 안에 판정에 실패한 것만 (수집 작업이 끝에 부른다 · 2026-12-30)
   python scripts/backfill_translate.py --env path/.env ...    # 로컬 .env 로드(선택)
 """
 from __future__ import annotations
 
 import argparse
+import datetime
 import io
 import logging
 import os
@@ -34,6 +36,8 @@ import requests
 # classify 재사용 (같은 scripts/ 디렉터리 — vibe_search가 supabase_writer를 import하는 것과 동일 패턴)
 from newsroom_ingest import classify as classify_newsroom
 from newsletter_ingest import classify as classify_newsletter
+from name_gate import name_tags
+import title_check
 
 if sys.stdout.encoding and sys.stdout.encoding.lower() not in ("utf-8", "utf8"):
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
@@ -66,15 +70,20 @@ def _base() -> tuple[str, str]:
     return url, key
 
 
-def fetch_collector(collector: str) -> list[dict]:
+def fetch_collector(collector: str, failed_days: int = 0) -> list[dict]:
+    """failed_days를 주면 그 날수 안에 들어와 판정에 실패한 것만 읽는다."""
     url, key = _base()
     h = {"apikey": key, "Authorization": f"Bearer {key}"}
-    sel = "id,collector,region,title,summary,status,filter_verdict,topics,is_entertainment"
+    sel = "id,collector,region,title,summary,status,filter_verdict,topics,is_entertainment,source"
+    only = {}
+    if failed_days:
+        since = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=failed_days)
+        only = {"filter_verdict": "eq.classify_failed", "created_at": "gte." + since.strftime("%Y-%m-%dT%H:%M:%SZ")}
     out, step, off = [], 1000, 0
     while True:
         r = requests.get(f"{url}/rest/v1/radar_items", headers=h, timeout=20, params={
             "select": sel, "collector": f"eq.{collector}",
-            "order": "created_at.desc", "limit": step, "offset": off,
+            "order": "created_at.desc", "limit": step, "offset": off, **only,
         })
         r.raise_for_status()
         batch = r.json()
@@ -96,13 +105,9 @@ def recompute(collector: str, cls: dict, current_status: str) -> tuple[str, str]
     """재분류 결과로 status·filter_verdict 산정. 유저 큐레이션 상태는 보존."""
     is_ent = cls.get("is_entertainment", True)
     is_gos = cls.get("is_gossip", False)
-    is_promo = cls.get("is_promo", False)  # newsroom 전용 필드
-    if collector == "newsroom":
-        bad = is_promo or (not is_ent) or is_gos
-        verdict = "promo" if is_promo else "non_ent" if not is_ent else "gossip" if is_gos else "pass"
-    else:  # newsletter
-        bad = (not is_ent) or is_gos
-        verdict = "non_ent" if not is_ent else "gossip" if is_gos else "pass"
+    is_promo = cls.get("is_promo", False)  # 뉴스레터도 2026-09-02부터 있다. 여기가 안 봐서 광고 메일이 통과했다 (2026-12-30)
+    bad = is_promo or (not is_ent) or is_gos
+    verdict = "promo" if is_promo else "non_ent" if not is_ent else "gossip" if is_gos else "pass"
     new_status = ("filtered_out" if bad else "pending") if current_status in AUTO_STATUS else current_status
     return new_status, verdict
 
@@ -120,11 +125,12 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true", help="재분류만, Supabase 쓰기 없음")
     ap.add_argument("--scan-only", action="store_true", help="API 호출 없이 대상 집계만")
     ap.add_argument("--limit", type=int, default=0, help="처리 상한(0=무제한)")
+    ap.add_argument("--failed-days", type=int, default=0, help="최근 며칠 안에 판정에 실패한 것만(0=전부)")
     ap.add_argument("--env", default="", help="로컬 .env 경로(선택, GitHub Actions는 불필요)")
     args = ap.parse_args()
     _load_env(args.env)
 
-    items = fetch_collector("newsroom") + fetch_collector("newsletter")
+    items = fetch_collector("newsroom", args.failed_days) + fetch_collector("newsletter", args.failed_days)
     targets = [it for it in items if needs_backfill(it)]
     by_region: dict[str, int] = {}
     for it in targets:
@@ -149,6 +155,7 @@ def main() -> int:
         log.error("ANTHROPIC_API_KEY 미설정 — 재번역 불가")
         return 1
 
+    checker = title_check.maker()
     updated = patch_fail = skipped = 0
     consec_fail = 0
     for i, it in enumerate(targets, 1):
@@ -175,11 +182,20 @@ def main() -> int:
             "title": (cls.get("title_ko") or title0)[:500],
             "summary": (cls.get("summary_ko") or summary0)[:1000],
             "topics": cls.get("topics", []),
-            "tags": cls.get("topics", []),
+            "tags": cls.get("topics", []) + (name_tags(cls.get("names")) if cls.get("is_entertainment", True) else []),
             "is_entertainment": cls.get("is_entertainment", True),
             "status": new_status,
             "filter_verdict": verdict,
         }
+        if cls.get("region"):
+            fields["region"] = cls["region"]
+        if new_status == "pending":   # 옮긴 제목을 원제와 맞춰 본다 - 수집할 때와 같은 확인
+            row = {**fields, "source": it.get("source"), "_raw": title0}
+            title_check.apply(checker, [row], land=False)
+            row.pop("source", None)
+            if not row.get("notes"):
+                row.pop("notes", None)
+            fields = row
         if args.dry_run:
             log.info("[dry %d/%d] %s → %s | %s · %s",
                      i, len(targets), title0[:34], fields["title"][:34], verdict, new_status)

@@ -41,3 +41,14 @@ jobs:
           NL_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '2' }}
           NL_FETCH_CAP: ${{ github.event.inputs.fetch_cap || '6' }}
         run: python scripts/newsletter_ingest.py ${{ inputs.dry_run && '--dry-run' || '' }}
+      # 판정 못 한 것 다시 판정 (2026-12-30) - AI 한도나 오류로 판정에 실패한 뉴스레터가 filtered_out에 묻혀 있었다.
+      # 최근 4일치만 본다. 한도가 아직이면 셋째에서 멈추고 다음 수집이 다시 한다.
+      - name: 판정 못 한 것 다시 판정
+        if: ${{ !inputs.dry_run }}
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_WEEKLY_BRIEFING }}
+        run: python scripts/backfill_translate.py --failed-days 4 --limit 40
