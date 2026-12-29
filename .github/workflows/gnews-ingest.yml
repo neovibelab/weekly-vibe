@@ -41,3 +41,15 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_WEEKLY_BRIEFING }}
           GNEWS_LOOKBACK_DAYS: ${{ github.event.inputs.lookback_days || '3' }}
         run: python scripts/gnews_ingest.py ${{ inputs.dry_run && '--dry-run' || '' }} ${{ inputs.no_gate && '--no-gate' || '' }}
+      # 보류 기사 다시 판정 (2026-12-30 우진님 「문제를 스스로 발견하고 해결할 수 있으면 좋겠어」).
+      # AI 한도에 걸린 동안 판정 없이 쌓인 기사를 한도가 풀린 뒤 첫 수집부터 이어서 판정한다 - 그 전에는 사람이 regate.yml을 불러야 했다.
+      # 한 번에 120건(12분쯤). 한도가 아직이면 셋째에서 멈춘다. 실패해도 수집은 성공이다 - 하루 넘게 남으면 레이더 self_heal.py가 알린다.
+      - name: 보류 기사 다시 판정
+        if: ${{ !inputs.dry_run && !inputs.no_gate }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_WEEKLY_BRIEFING }}
+        run: python scripts/regate.py --limit 120
