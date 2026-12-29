@@ -172,11 +172,9 @@ QUERIES = [
     ("자본",       "분야·할리우드",   "Hollywood studio",                "en-US", "US", "US:en"),        # 34
     ("기존",       "분야·미국TV",     "TV industry",                     "en-US", "US", "US:en"),        # 51
     ("기존",       "분야·영국영화",   "UK film industry",                "en-GB", "GB", "GB:en"),        # 28
-    ("기존",       "분야·중국영화",   "电影 票房",                        "zh-CN", "CN", "CN:zh-Hans"),   # 63
     ("기존",       "분야·한국콘텐츠수출", "K콘텐츠 수출",                 "ko",    "KR", "KR:ko"),        # 81
     ("교차산업",   "분야·미국게임",   "game studio",                     "en-US", "US", "US:en"),        # 60
     ("정책",       "분야·영국게임",   "UK games industry",               "en-GB", "GB", "GB:en"),        # 35
-    ("교차산업",   "분야·일본게임",   "ゲーム業界",                       "ja",    "JP", "JP:ja"),        # 54
     ("교차산업",   "분야·중국게임",   "游戏 出海",                        "zh-CN", "CN", "CN:zh-Hans"),   # 36
     ("교차산업",   "분야·한국게임",   "게임 산업",                        "ko",    "KR", "KR:ko"),        # 100
     ("기존",       "분야·미국공연",   "concert industry",                "en-US", "US", "US:en"),        # 22
